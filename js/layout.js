@@ -88,7 +88,7 @@ export function renderShell(profile, pageTitle) {
           <div class="breadcrumb">${roleLabel} / ${pageTitle}</div>
         </div>
         <div class="topbar-actions">
-          <a href="notifications.html" class="icon-btn" id="notif-bell" title="Notifications" style="position:relative;">🔔</a>
+          <a href="notifications.html" class="icon-btn" id="notif-bell" title="Notifications" aria-label="Notifications" style="position:relative;">🔔</a>
           <div class="profile-menu">
             <div class="avatar" id="avatar-slot">${initials}</div>
             <div class="profile-info">
@@ -105,26 +105,41 @@ export function renderShell(profile, pageTitle) {
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
   `;
 
+  // Mobile sidebar toggle
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');
+
   document.getElementById('hamburger')?.addEventListener('click', () => {
-    sidebar.classList.add('open');
-    backdrop.classList.add('open');
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open');
   });
+
   backdrop?.addEventListener('click', () => {
     sidebar.classList.remove('open');
     backdrop.classList.remove('open');
   });
 
-  // Logout (clean redirect + prevent back nav caching)
+  // Close sidebar when a nav link is clicked (mobile friendly)
+  sidebar?.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      backdrop.classList.remove('open');
+    });
+  });
+
+  // Logout
   document.getElementById('logout-btn')?.addEventListener('click', async (e) => {
     e.preventDefault();
-    try { await signOut(); } catch (err) { console.error('Logout error:', err); }
+    try {
+      await signOut();
+    } catch (err) {
+      console.error('Logout error:', err);
+    }
     history.replaceState(null, '', '../login.html');
     window.location.href = '../login.html';
   });
 
-  // Unread notifications badge
+  // Unread notifications count badge
   supabase.from('notifications')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', profile.id)
@@ -139,13 +154,15 @@ export function renderShell(profile, pageTitle) {
     })
     .catch(() => {});
 
-  // Load university name + logo
-  supabase.from('university_settings').select('key, value')
+  // Load university logo + name
+  supabase.from('university_settings')
+    .select('key, value')
     .in('key', ['logo_path', 'university_name'])
     .then(({ data }) => {
       if (!data) return;
       const map = {};
       data.forEach(r => { map[r.key] = r.value; });
+
       if (map.university_name) {
         const slot = document.getElementById('brand-name-slot');
         if (slot) slot.textContent = map.university_name;
@@ -154,17 +171,21 @@ export function renderShell(profile, pageTitle) {
         const { data: pub } = supabase.storage.from('branding').getPublicUrl(map.logo_path);
         if (pub?.publicUrl) {
           const slot = document.getElementById('brand-logo-slot');
-          if (slot) slot.innerHTML = `<img src="${pub.publicUrl}?t=${Date.now()}" style="width:100%;height:100%;object-fit:contain;border-radius:8px;background:#fff;" />`;
+          if (slot) {
+            slot.innerHTML = `<img src="${pub.publicUrl}?t=${Date.now()}" style="width:100%;height:100%;object-fit:contain;border-radius:8px;background:#fff;" />`;
+          }
         }
       }
     })
     .catch(() => {});
 
-  // Profile photo — check profiles first, then role-specific table
+  // Load profile photo (profiles first, then role-specific table)
   loadUserPhoto(profile).then(url => {
     if (!url) return;
     const slot = document.getElementById('avatar-slot');
-    if (slot) slot.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+    if (slot) {
+      slot.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+    }
   }).catch(() => {});
 }
 
@@ -174,14 +195,16 @@ async function loadUserPhoto(profile) {
     if (url) return url;
   }
   if (profile.role === 'student') {
-    const { data: s } = await supabase.from('students').select('photo_path').eq('profile_id', profile.id).maybeSingle();
+    const { data: s } = await supabase.from('students')
+      .select('photo_path').eq('profile_id', profile.id).maybeSingle();
     if (s?.photo_path) {
       const url = await signUrl(s.photo_path);
       if (url) return url;
     }
   }
   if (profile.role === 'teacher') {
-    const { data: t } = await supabase.from('teachers').select('photo_path').eq('profile_id', profile.id).maybeSingle();
+    const { data: t } = await supabase.from('teachers')
+      .select('photo_path').eq('profile_id', profile.id).maybeSingle();
     if (t?.photo_path) {
       const url = await signUrl(t.photo_path);
       if (url) return url;
@@ -196,5 +219,7 @@ async function signUrl(path) {
     const { data, error } = await supabase.storage.from('photos').createSignedUrl(path, 3600);
     if (error) { console.warn('signUrl:', error.message); return null; }
     return data?.signedUrl || null;
-  } catch (e) { return null; }
+  } catch (e) {
+    return null;
+  }
 }

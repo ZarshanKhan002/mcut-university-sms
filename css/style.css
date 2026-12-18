@@ -602,3 +602,175 @@ button:focus-visible, a:focus-visible, .input:focus-visible,
   .modal { max-width: 100%; max-height: 94vh; }
   .modal-header, .modal-body, .modal-footer { padding-left: 16px; padding-right: 16px; }
 }
+
+/* ============================================================
+   PHASE 6 — Mobile Responsiveness (phone-first fixes)
+   ============================================================ */
+
+/* Safe defaults on very narrow screens */
+* { -webkit-tap-highlight-color: transparent; }
+
+html, body { overflow-x: hidden; }
+
+/* Sidebar: full-width drawer on phones, hidden by default */
+@media (max-width: 1024px) {
+  .sidebar {
+    width: 260px;
+    max-width: 85vw;
+    transform: translateX(-100%);
+    transition: transform 250ms ease;
+    box-shadow: 0 0 40px rgba(0,0,0,.4);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .main-area {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+  .topbar {
+    padding: 0 12px;
+    height: 56px;
+    gap: 8px;
+  }
+  .hamburger {
+    display: block;
+    font-size: 22px;
+    padding: 4px 8px;
+  }
+}
+
+/* Tablets: tighten content padding */
+@media (max-width: 768px) {
+  .content {
+    padding: 16px 12px;
+  }
+  .topbar-title h1 { font-size: 16px; }
+  .breadcrumb { display: none; }
+  .profile-info { display: none; }
+  .icon-btn { width: 34px; height: 34px; font-size: 16px; }
+  .avatar { width: 34px; height: 34px; font-size: 12px; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .stat-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  .stat-card { padding: 14px; }
+  .stat-card .stat-value { font-size: 22px; }
+}
+
+/* Phones: single column, full-width tables, stacked forms */
+@media (max-width: 640px) {
+  .content { padding: 12px 10px; }
+  .card { padding: 14px; border-radius: 12px; }
+
+  /* Cards stack */
+  .stat-grid { grid-template-columns: 1fr; }
+  .stat-card .stat-value { font-size: 20px; }
+
+  /* Toolbar: stack search + filters + button */
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .toolbar .input, .toolbar .select, .toolbar button {
+    max-width: none;
+    width: 100%;
+  }
+  .toolbar-spacer { display: none; }
+
+  /* Tables: horizontal scroll with smaller text */
+  .table-wrap {
+    margin: 0 -14px;
+    padding: 0 14px;
+    -webkit-overflow-scrolling: touch;
+    overflow-x: auto;
+  }
+  .table { font-size: 12px; min-width: 620px; }
+  .table th, .table td { padding: 8px 10px; }
+  .table th { font-size: 10px; }
+
+  /* Modal: full-width sheet from bottom */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal {
+    max-width: 100%;
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+    animation: sheetUp 200ms ease;
+  }
+  @keyframes sheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+  .modal-header { border-radius: 16px 16px 0 0; }
+  .modal-header, .modal-body, .modal-footer { padding-left: 16px; padding-right: 16px; }
+  .modal-footer { flex-wrap: wrap; }
+  .modal-footer button { flex: 1; }
+
+  /* Forms stack */
+  .form-grid { grid-template-columns: 1fr; gap: 12px; }
+
+  /* Login page: single column, form takes over */
+  .login-page { grid-template-columns: 1fr; }
+  .login-brand { display: none; }
+  .login-form-wrap { padding: 20px 14px; }
+  .login-form { padding: 24px 18px; max-width: 100%; }
+  .login-form h2 { font-size: 20px; }
+
+  /* Buttons bigger tap targets */
+  .btn { padding: 12px 16px; font-size: 14px; min-height: 44px; }
+  .btn-sm { min-height: 36px; }
+
+  /* Sidebar brand smaller on phone */
+  .sidebar-brand { padding: 16px; }
+  .brand-name { font-size: 13px; }
+
+  /* Hide profile menu logout on very small; user can log out from sidebar or profile */
+  .profile-menu .btn-ghost { display: none; }
+
+  /* Topbar title truncates nicely */
+  .topbar-title h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 55vw;
+  }
+
+  /* Notification badge on phone */
+  #notif-bell { font-size: 14px; }
+}
+
+/* Very small phones (360px wide) */
+@media (max-width: 380px) {
+  .topbar { padding: 0 8px; }
+  .content { padding: 10px 8px; }
+  .table { min-width: 560px; }
+  .stat-card .stat-value { font-size: 18px; }
+  .id-card-body { flex-direction: column; text-align: center; }
+  .id-qr { margin: 10px auto 0; }
+}
+
+/* Make the sidebar scrollable when many items on short screens */
+.sidebar-nav {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 60px;
+}
+
+/* Ensure tap targets in nav are tall enough on mobile */
+@media (max-width: 1024px) {
+  .sidebar-item { padding: 14px 16px; min-height: 48px; }
+}
+
+/* Prevent iOS Safari input zoom */
+@media (max-width: 640px) {
+  .input, .select, .textarea { font-size: 16px; }
+}
+
+/* Fix scroll-behavior for smooth transitions */
+html { scroll-behavior: smooth; }
