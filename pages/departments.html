@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Departments — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml, toast, openModal, closeModal, confirmDialog } from '../js/common.js';
+
+    (async () => {
+      const profile = await requireAuth(['admin']);
+      if (!profile) return;
+      renderShell(profile, 'Departments');
+      await render();
+      document.getElementById('content').addEventListener('click', handleClicks);
+    })();
+
+    async function render() {
+      document.getElementById('content').innerHTML = `
+        <div class="toolbar">
+          <button class="btn btn-primary" id="btn-add">+ Add Department</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Code</th><th>Name</th><th>Description</th><th>Actions</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="4">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>`;
+      const { data, error } = await supabase.from('departments').select('*').order('code');
+      const tbody = document.getElementById('tbody');
+      if (error) { tbody.innerHTML = `<tr><td colspan="4" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="icon">🏛️</div><div>No departments yet. Click "+ Add Department".</div></div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(d => `
+        <tr>
+          <td><span class="badge badge-neutral">${escapeHtml(d.code)}</span></td>
+          <td>${escapeHtml(d.name)}</td>
+          <td>${escapeHtml(d.description || '—')}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${d.id}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-id="${d.id}">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function handleClicks(e) {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) { if (e.target.id === 'btn-add') openForm(); return; }
+      const { action, id } = btn.dataset;
+      if (action === 'edit') editDepartment(id);
+      if (action === 'delete') deleteDepartment(id);
+    }
+
+    function openForm(dept = null) {
+      const isEdit = !!dept;
+      openModal(`
+        <div class="modal-header"><h3>${isEdit ? 'Edit' : 'Add'} Department</h3></div>
+        <div class="modal-body">
+          <form id="dept-form">
+            <div class="form-grid">
+              <div class="field"><label class="label">Code *</label><input class="input" name="code" required value="${escapeHtml(dept?.code || '')}" placeholder="CS" /></div>
+              <div class="field"><label class="label">Name *</label><input class="input" name="name" required value="${escapeHtml(dept?.name || '')}" placeholder="Computer Science" /></div>
+              <div class="field full"><label class="label">Description</label><textarea class="textarea" name="description" rows="3">${escapeHtml(dept?.description || '')}</textarea></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close>Cancel</button>
+          <button class="btn btn-primary" id="dept-save">${isEdit ? 'Save Changes' : 'Create'}</button>
+        </div>`, (wrap) => {
+        wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+        wrap.querySelector('#dept-save').addEventListener('click', async () => {
+          const fd = new FormData(wrap.querySelector('#dept-form'));
+          const payload = {
+            code: (fd.get('code') || '').toString().trim(),
+            name: (fd.get('name') || '').toString().trim(),
+            description: (fd.get('description') || '').toString().trim() || null,
+          };
+          if (!payload.code || !payload.name) { toast('Code and Name required', 'error'); return; }
+          const res = isEdit
+            ? await supabase.from('departments').update(payload).eq('id', dept.id)
+            : await supabase.from('departments').insert(payload);
+          if (res.error) { toast(res.error.message, 'error'); return; }
+          closeModal(); toast(isEdit ? 'Department updated' : 'Department created', 'success');
+          await render();
+        });
+      });
+    }
+
+    async function editDepartment(id) {
+      const { data, error } = await supabase.from('departments').select('*').eq('id', id).single();
+      if (error) { toast(error.message, 'error'); return; }
+      openForm(data);
+    }
+
+    function deleteDepartment(id) {
+      confirmDialog('Delete this department?', async () => {
+        const { error } = await supabase.from('departments').delete().eq('id', id);
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Department deleted', 'success');
+        await render();
+      });
+    }
+  </script>
+</body>
+</html>

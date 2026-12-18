@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — MCUT University SMS</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-brand">
+      <div class="brand-logo">M</div>
+      <h1>MCUT University</h1>
+      <p>Cloud-Based Student Management System — one secure portal for administrators, teachers, and students.</p>
+    </div>
+
+    <div class="login-form-wrap">
+      <form class="login-form" id="login-form" novalidate>
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to your MCUT account</p>
+
+        <div class="field">
+          <label class="label" for="email">Email address</label>
+          <input class="input" type="email" id="email" name="email" autocomplete="email" required />
+          <div class="error-text" id="email-error">Enter a valid email address</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <div class="password-wrap">
+            <input class="input" type="password" id="password" name="password" autocomplete="current-password" required />
+            <button type="button" class="password-toggle" id="toggle-password">Show</button>
+          </div>
+          <div class="error-text" id="password-error">Password is required</div>
+        </div>
+
+        <div class="form-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="remember" />
+            Remember me
+          </label>
+          <a href="#" id="forgot-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+          Sign in
+        </button>
+
+        <div class="error-text" id="form-error" style="margin-top:14px;text-align:center;"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

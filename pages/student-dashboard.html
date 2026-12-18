@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/print.css" media="print" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { loadStudentDashboard } from '../js/dashboard.js';
+    import { escapeHtml, formatDate } from '../js/common.js';
+    import { supabase } from '../js/supabase-client.js';
+
+    (async () => {
+      const profile = await requireAuth(['student']);
+      if (!profile) return;
+      renderShell(profile, 'Student Dashboard');
+
+      const data = await loadStudentDashboard(profile);
+      const content = document.getElementById('content');
+
+      if (!data.student) {
+        content.innerHTML = `<div class="card"><div class="card-title">Welcome</div>
+          <p style="color:var(--text-2);">Your student record is not yet linked to your login. Please contact the administrator.</p></div>`;
+        return;
+      }
+
+      const s = data.student;
+      const att = data.attendance;
+      const fees = data.fees;
+
+      // Auto-computed academic progress from admission_date
+      const { data: progress } = await supabase.rpc('compute_student_academic_progress', {
+        p_admission_date: s.admission_date,
+        p_degree_program: s.degree_program || 'BS',
+        p_start_semester: 1,
+      });
+      const prog = progress?.[0] || {
+        years_completed: 0,
+        current_year: 1,
+        current_semester: s.current_semester ?? 1,
+        graduation_year: null,
+        expected_end_date: null,
+      };
+
+      content.innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">Registration #</div>
+            <div class="stat-value" style="font-size:18px;">${escapeHtml(s.registration_number)}</div>
+            <div class="stat-hint">${escapeHtml(s.department?.code || '')} — ${escapeHtml(s.department?.name || '')}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Academic Progress</div>
+            <div class="stat-value">Year ${prog.current_year} · Sem ${prog.current_semester}</div>
+            <div class="stat-hint">${escapeHtml(s.degree_program || 'BS')} program · Admitted ${formatDate(s.admission_date)}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Expected Graduation</div>
+            <div class="stat-value">${prog.graduation_year || '—'}</div>
+            <div class="stat-hint">${prog.expected_end_date ? formatDate(prog.expected_end_date) : ''}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Attendance</div>
+            <div class="stat-value">${att.attendance_pct}%</div>
+            <div class="stat-hint">${att.present_count} present / ${att.total_records} total</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Fee Balance</div>
+            <div class="stat-value" style="color:${fees.balance > 0 ? 'var(--danger)' : 'var(--success)'};">Rs ${fees.balance.toLocaleString()}</div>
+            <div class="stat-hint">Paid Rs ${fees.paid.toLocaleString()} of Rs ${fees.billed.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Enrolled Courses (${data.enrollments.length})</div>
+          ${data.enrollments.length ? `
+            <div class="table-wrap"><table class="table">
+              <thead><tr><th>Code</th><th>Course</th><th>Section</th><th>Term</th></tr></thead>
+              <tbody>
+                ${data.enrollments.map(e => `
+                  <tr>
+                    <td><span class="badge badge-neutral">${escapeHtml(e.offering?.course?.code || '')}</span></td>
+                    <td>${escapeHtml(e.offering?.course?.title || '')}</td>
+                    <td>${escapeHtml(e.offering?.section || '')}</td>
+                    <td>${e.offering?.term ? `${e.offering.term.academic_year} Sem ${e.offering.term.semester}` : '—'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table></div>` : `<div class="empty-state">No enrollments yet.</div>`}
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title">Latest Published Results</div>
+          ${data.results.length ? `
+            <div class="table-wrap"><table class="table">
+              <thead><tr><th>Course</th><th>Exam</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead>
+              <tbody>
+                ${data.results.map(r => `
+                  <tr>
+                    <td>${r.examination?.offering?.course ? `${escapeHtml(r.examination.offering.course.code)} — ${escapeHtml(r.examination.offering.course.title)}` : '—'}</td>
+                    <td>${escapeHtml(r.examination?.title || '')}<div style="font-size:11px;color:var(--text-2);">${escapeHtml(r.examination?.exam_type || '')}</div></td>
+                    <td>${r.marks ?? '—'} / ${r.examination?.max_marks ?? '—'}</td>
+                    <td>${r.percentage ?? '—'}%</td>
+                    <td><span class="badge ${r.grade === 'A' ? 'badge-success' : r.grade === 'F' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(r.grade || '—')}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table></div>` : `<div class="empty-state">No published results yet.</div>`}
+        </div>
+      `;
+    })();
+  </script>
+</body>
+</html>

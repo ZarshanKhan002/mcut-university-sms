@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Courses — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml, toast, openModal, closeModal, confirmDialog } from '../js/common.js';
+
+    let departments = [];
+    let role = '';
+
+    (async () => {
+      const profile = await requireAuth(['admin','teacher']);
+      if (!profile) return;
+      role = profile.role;
+      renderShell(profile, 'Courses');
+      await loadDepartments();
+      await render();
+      document.getElementById('content').addEventListener('click', handleClicks);
+    })();
+
+    async function loadDepartments() {
+      const { data } = await supabase.from('departments').select('id, code, name').order('code');
+      departments = data || [];
+    }
+
+    async function render() {
+      document.getElementById('content').innerHTML = `
+        <div class="toolbar">
+          ${role === 'admin' ? '<button class="btn btn-primary" id="btn-add">+ Add Course</button>' : ''}
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Code</th><th>Title</th><th>Credit Hours</th><th>Department</th><th>Actions</th></tr></thead>
+              <tbody id="tbody"><tr><td colspan="5">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>`;
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*, department:departments!courses_department_id_fkey(code, name)')
+        .order('code');
+      const tbody = document.getElementById('tbody');
+      if (error) { tbody.innerHTML = `<tr><td colspan="5" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="icon">📚</div><div>No courses yet.</div></div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(c => `
+        <tr>
+          <td><span class="badge badge-neutral">${escapeHtml(c.code)}</span></td>
+          <td>${escapeHtml(c.title)}</td>
+          <td>${c.credit_hours}</td>
+          <td>${c.department ? `${escapeHtml(c.department.code)} — ${escapeHtml(c.department.name)}` : '—'}</td>
+          <td>
+            ${role === 'admin' ? `
+              <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${c.id}">Edit</button>
+              <button class="btn btn-danger btn-sm" data-action="delete" data-id="${c.id}">Delete</button>
+            ` : '—'}
+          </td>
+        </tr>`).join('');
+    }
+
+    function handleClicks(e) {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) { if (e.target.id === 'btn-add') openForm(); return; }
+      const { action, id } = btn.dataset;
+      if (action === 'edit') editCourse(id);
+      if (action === 'delete') deleteCourse(id);
+    }
+
+    function openForm(course = null) {
+      const isEdit = !!course;
+      openModal(`
+        <div class="modal-header"><h3>${isEdit ? 'Edit' : 'Add'} Course</h3></div>
+        <div class="modal-body">
+          <form id="course-form">
+            <div class="form-grid">
+              <div class="field"><label class="label">Code *</label><input class="input" name="code" required value="${escapeHtml(course?.code || '')}" placeholder="CS101" /></div>
+              <div class="field"><label class="label">Credit Hours *</label><input class="input" type="number" min="1" max="12" name="credit_hours" required value="${course?.credit_hours || 3}" /></div>
+              <div class="field full"><label class="label">Title *</label><input class="input" name="title" required value="${escapeHtml(course?.title || '')}" /></div>
+              <div class="field full"><label class="label">Department *</label>
+                <select class="select" name="department_id" required>
+                  <option value="">— Select —</option>
+                  ${departments.map(d => `<option value="${d.id}" ${course?.department_id === d.id ? 'selected' : ''}>${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field full"><label class="label">Description</label><textarea class="textarea" name="description" rows="3">${escapeHtml(course?.description || '')}</textarea></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close>Cancel</button>
+          <button class="btn btn-primary" id="course-save">${isEdit ? 'Save Changes' : 'Create'}</button>
+        </div>`, (wrap) => {
+        wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+        wrap.querySelector('#course-save').addEventListener('click', async () => {
+          const fd = new FormData(wrap.querySelector('#course-form'));
+          const payload = {
+            code: (fd.get('code') || '').toString().trim(),
+            title: (fd.get('title') || '').toString().trim(),
+            credit_hours: parseInt(fd.get('credit_hours'), 10),
+            department_id: fd.get('department_id'),
+            description: (fd.get('description') || '').toString().trim() || null,
+          };
+          if (!payload.code || !payload.title || !payload.department_id) { toast('Code, Title, and Department required', 'error'); return; }
+          const res = isEdit
+            ? await supabase.from('courses').update(payload).eq('id', course.id)
+            : await supabase.from('courses').insert(payload);
+          if (res.error) { toast(res.error.message, 'error'); return; }
+          closeModal(); toast(isEdit ? 'Course updated' : 'Course created', 'success');
+          await render();
+        });
+      });
+    }
+
+    async function editCourse(id) {
+      const { data, error } = await supabase.from('courses').select('*').eq('id', id).single();
+      if (error) { toast(error.message, 'error'); return; }
+      openForm(data);
+    }
+
+    function deleteCourse(id) {
+      confirmDialog('Delete this course?', async () => {
+        const { error } = await supabase.from('courses').delete().eq('id', id);
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Course deleted', 'success');
+        await render();
+      });
+    }
+  </script>
+</body>
+</html>

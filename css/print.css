@@ -1,0 +1,61 @@
+/* ============================================================
+   MCUT University SMS — Print Stylesheet
+   ============================================================ */
+
+@media print {
+  .sidebar, .topbar, .sidebar-backdrop, #toast-container,
+  .toolbar, .modal-footer, .hamburger, .icon-btn,
+  .profile-menu, .btn { display: none !important; }
+
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 12px;
+  }
+
+  .main-area { margin: 0 !important; }
+  .content { padding: 0 !important; max-width: none !important; }
+
+  .modal-backdrop {
+    position: static !important;
+    background: none !important;
+    display: block !important;
+    padding: 0 !important;
+  }
+  .modal {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+  }
+  .modal-header { border-bottom: 1px solid #000; padding: 0 0 8px; }
+  .modal-body { padding: 12px 0; }
+
+  .table { border-collapse: collapse; width: 100%; }
+  .table th, .table td {
+    border: 1px solid #ccc !important;
+    padding: 6px !important;
+    font-size: 11px !important;
+  }
+  .table th { background: #f2f2f2 !important; }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
+    border-radius: 0 !important;
+    padding: 8px !important;
+    margin-bottom: 12px !important;
+    break-inside: avoid;
+  }
+
+  .id-card {
+    max-width: 340px;
+    margin: 0 auto;
+    border: 1px solid #000 !important;
+    break-inside: avoid;
+  }
+
+  a { color: #000 !important; text-decoration: none !important; }
+}

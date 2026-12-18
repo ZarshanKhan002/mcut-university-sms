@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Students — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/print.css" media="print" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { loadDepartments, renderStudentsPage } from '../js/students.js';
+
+    (async () => {
+      const profile = await requireAuth(['admin']);
+      if (!profile) return;
+      renderShell(profile, 'Students');
+      await loadDepartments();
+      await renderStudentsPage(document.getElementById('content'));
+    })();
+  </script>
+</body>
+</html>

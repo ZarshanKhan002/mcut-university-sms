@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCUT University SMS</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div style="min-height:100vh;display:grid;place-items:center;">
+    <div class="card" style="text-align:center;padding:40px;">
+      <div class="brand-logo" style="margin:0 auto 16px;">M</div>
+      <h2>MCUT University</h2>
+      <p style="color:var(--text-2);margin:8px 0 24px;">Loading your portal…</p>
+      <span class="loader" style="border-color:var(--border);border-top-color:var(--blue-600);"></span>
+    </div>
+  </div>
+  <script type="module">
+    import { getCurrentProfile, dashboardPathForRole } from './js/auth.js';
+    (async () => {
+      const profile = await getCurrentProfile();
+      window.location.href = profile ? dashboardPathForRole(profile.role) : 'login.html';
+    })();
+  </script>
+</body>
+</html>

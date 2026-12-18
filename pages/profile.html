@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/print.css" media="print" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml, toast, uploadPhoto, signPhotoUrl, brandingUrl } from '../js/common.js';
+
+    (async () => {
+      const profile = await requireAuth(['admin','teacher','student']);
+      if (!profile) return;
+      renderShell(profile, 'My Profile');
+
+      // Resolve role-specific record
+      let roleRow = null;
+      if (profile.role === 'student') {
+        const { data } = await supabase.from('students')
+          .select('*, department:departments!students_department_id_fkey(code, name)')
+          .eq('profile_id', profile.id).maybeSingle();
+        roleRow = data;
+      } else if (profile.role === 'teacher') {
+        const { data } = await supabase.from('teachers')
+          .select('*, department:departments!teachers_department_id_fkey(code, name)')
+          .eq('profile_id', profile.id).maybeSingle();
+        roleRow = data;
+      }
+
+      const content = document.getElementById('content');
+      content.innerHTML = `
+        <div class="card" style="max-width:660px;">
+          <div class="card-title">My Profile</div>
+          <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px;">
+            <div id="photo-preview" style="width:88px;height:88px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:32px;overflow:hidden;flex-shrink:0;">👤</div>
+            <div>
+              <input type="file" id="photo-input" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+              <button class="btn btn-ghost btn-sm" id="btn-photo">Upload Photo</button>
+              <div style="font-size:11px;color:var(--text-2);margin-top:4px;">JPG, PNG or WebP · max 2 MB</div>
+            </div>
+          </div>
+
+          <form id="profile-form">
+            <div class="field"><label class="label">Full Name</label>
+              <input class="input" name="full_name" value="${escapeHtml(profile.full_name || '')}" />
+            </div>
+            <div class="field"><label class="label">Email (read-only)</label>
+              <input class="input" value="${escapeHtml(profile.email || '')}" disabled />
+            </div>
+            <div class="field"><label class="label">Phone</label>
+              <input class="input" name="phone" value="${escapeHtml(profile.phone || '')}" />
+            </div>
+            <button type="button" class="btn btn-primary" id="profile-save">Save Changes</button>
+          </form>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:24px 0;">
+
+          <div class="card-title">Change Password</div>
+          <form id="pwd-form">
+            <div class="field"><label class="label">New Password (min 6 chars)</label>
+              <input class="input" type="password" name="new_password" minlength="6" required />
+            </div>
+            <button type="button" class="btn btn-ghost" id="pwd-save">Update Password</button>
+          </form>
+        </div>
+
+        ${(profile.role === 'student' && roleRow) ? `
+          <div class="card" style="max-width:660px;margin-top:24px;">
+            <div class="card-title">My Student ID Card</div>
+            <div id="my-card-mount"></div>
+            <div style="margin-top:14px;display:flex;gap:8px;">
+              <button class="btn btn-primary" id="my-card-print">Print / Save as PDF</button>
+              <button class="btn btn-ghost" id="my-card-png">Download PNG</button>
+            </div>
+          </div>
+        ` : ''}
+
+        ${(profile.role === 'teacher' && roleRow) ? `
+          <div class="card" style="max-width:660px;margin-top:24px;">
+            <div class="card-title">My Faculty ID Card</div>
+            <div id="my-card-mount"></div>
+            <div style="margin-top:14px;display:flex;gap:8px;">
+              <button class="btn btn-primary" id="my-card-print">Print / Save as PDF</button>
+              <button class="btn btn-ghost" id="my-card-png">Download PNG</button>
+            </div>
+          </div>
+        ` : ''}`;
+
+      /* ---------- Photo upload ---------- */
+      const existingPath = profile.photo_path || roleRow?.photo_path || null;
+      if (existingPath) {
+        const url = await signPhotoUrl(existingPath);
+        if (url) {
+          document.getElementById('photo-preview').innerHTML =
+            `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
+        }
+      }
+
+      document.getElementById('btn-photo').addEventListener('click', () => document.getElementById('photo-input').click());
+
+      document.getElementById('photo-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) { toast('File too large (max 2 MB)', 'error'); return; }
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast('Only JPG, PNG, or WebP allowed', 'error'); return; }
+        try {
+          const ext = file.name.split('.').pop().toLowerCase();
+          let path;
+          if (profile.role === 'student' && roleRow) path = `students/${roleRow.id}/${Date.now()}.${ext}`;
+          else if (profile.role === 'teacher' && roleRow) path = `teachers/${roleRow.id}/${Date.now()}.${ext}`;
+          else path = `profiles/${profile.id}/${Date.now()}.${ext}`;
+
+          await uploadPhoto(file, path);
+
+          const { error: pErr } = await supabase.from('profiles').update({ photo_path: path }).eq('id', profile.id);
+          if (pErr) throw pErr;
+
+          if (profile.role === 'student' && roleRow) {
+            const { error: sErr } = await supabase.from('students').update({ photo_path: path }).eq('id', roleRow.id);
+            if (sErr) throw sErr;
+          } else if (profile.role === 'teacher' && roleRow) {
+            const { error: tErr } = await supabase.from('teachers').update({ photo_path: path }).eq('id', roleRow.id);
+            if (tErr) throw tErr;
+          }
+
+          const url = await signPhotoUrl(path);
+          document.getElementById('photo-preview').innerHTML =
+            `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
+          toast('Photo uploaded', 'success');
+          // Refresh card after upload
+          await renderMyCard(profile, roleRow, existingPath ? path : null);
+        } catch (err) {
+          console.error(err);
+          toast(err.message || 'Upload failed', 'error');
+        }
+      });
+
+      document.getElementById('profile-save').addEventListener('click', async () => {
+        const fd = new FormData(document.getElementById('profile-form'));
+        const payload = {
+          full_name: (fd.get('full_name') || '').toString().trim(),
+          phone: (fd.get('phone') || '').toString().trim() || null,
+        };
+        const { error } = await supabase.from('profiles').update(payload).eq('id', profile.id);
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Profile updated', 'success');
+      });
+
+      document.getElementById('pwd-save').addEventListener('click', async () => {
+        const fd = new FormData(document.getElementById('pwd-form'));
+        const pwd = (fd.get('new_password') || '').toString();
+        if (pwd.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
+        const { error } = await supabase.auth.updateUser({ password: pwd });
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Password updated', 'success');
+        document.getElementById('pwd-form').reset();
+      });
+
+      // Render student/teacher card on load
+      if ((profile.role === 'student' || profile.role === 'teacher') && roleRow) {
+        await renderMyCard(profile, roleRow, null);
+        document.getElementById('my-card-print')?.addEventListener('click', () => window.print());
+        document.getElementById('my-card-png')?.addEventListener('click', downloadCardAsPng);
+      }
+    })();
+
+    /* ---------- Render the ID card in the mount ---------- */
+    async function renderMyCard(profile, roleRow, overridePhotoPath) {
+      const mount = document.getElementById('my-card-mount');
+      if (!mount) return;
+
+      const photoPath = overridePhotoPath || profile.photo_path || roleRow.photo_path;
+      const photoUrl = photoPath ? await signPhotoUrl(photoPath) : null;
+
+      // University logo
+      let logoUrl = null;
+      const { data: logoSetting } = await supabase.from('university_settings').select('value').eq('key','logo_path').maybeSingle();
+      if (logoSetting?.value && typeof logoSetting.value === 'string') logoUrl = brandingUrl(logoSetting.value);
+
+      const logoHtml = logoUrl
+        ? `<img src="${logoUrl}?t=${Date.now()}" style="width:36px;height:36px;object-fit:contain;background:#fff;border-radius:6px;" crossorigin="anonymous" />`
+        : `<div class="brand-logo" style="width:36px;height:36px;font-size:18px;">M</div>`;
+
+      const photoHtml = photoUrl
+        ? `<img src="${photoUrl}" alt="Photo" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;" />`
+        : `<div style="width:100%;height:100%;display:grid;place-items:center;color:var(--text-2);font-size:11px;text-align:center;padding:4px;">No photo</div>`;
+
+      if (profile.role === 'student') {
+        // Compute academic progress using RPC
+        const { data: progress } = await supabase.rpc('compute_student_academic_progress', {
+          p_admission_date: roleRow.admission_date,
+          p_degree_program: roleRow.degree_program || 'BS',
+          p_start_semester: 1,
+        });
+        const prog = progress?.[0] || { current_year: 1, current_semester: roleRow.current_semester ?? 1, graduation_year: null, expected_end_date: null };
+        const deptLabel = roleRow.department ? `${roleRow.department.code} — ${roleRow.department.name}` : '—';
+
+        const qrPayload = [
+          'MCUT University',
+          'Student ID Card',
+          `Name: ${roleRow.first_name} ${roleRow.last_name}`,
+          `Reg No: ${roleRow.registration_number}`,
+          `Department: ${deptLabel}`,
+          `Program: ${roleRow.degree_program || 'BS'}`,
+          `Year: ${prog.current_year}`,
+          `Semester: ${prog.current_semester}`,
+          `Admitted: ${roleRow.admission_date || 'N/A'}`,
+          `Expected Graduation: ${prog.graduation_year || 'N/A'}`,
+          `ID: ${roleRow.id}`,
+        ].join('\n');
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrPayload)}`;
+
+        mount.innerHTML = `
+          <div id="id-card-export" class="id-card">
+            <div class="id-card-header">
+              ${logoHtml}
+              <div>
+                <div style="font-weight:700;font-size:14px;">MCUT University</div>
+                <div style="font-size:11px;opacity:.8;">Student Identification Card</div>
+              </div>
+            </div>
+            <div class="id-card-body">
+              <div class="id-photo">${photoHtml}</div>
+              <div class="id-info">
+                <div class="id-name">${escapeHtml(roleRow.first_name)} ${escapeHtml(roleRow.last_name)}</div>
+                <div class="id-row"><span>Reg #</span><strong>${escapeHtml(roleRow.registration_number)}</strong></div>
+                <div class="id-row"><span>Dept</span><strong>${escapeHtml(deptLabel)}</strong></div>
+                <div class="id-row"><span>Program</span><strong>${escapeHtml(roleRow.degree_program || 'BS')}</strong></div>
+                <div class="id-row"><span>Year / Sem</span><strong>Year ${prog.current_year} · Sem ${prog.current_semester}</strong></div>
+                <div class="id-row"><span>Admitted</span><strong>${escapeHtml(roleRow.admission_date || '—')}</strong></div>
+                <div class="id-row"><span>Graduates</span><strong>${prog.graduation_year || '—'}</strong></div>
+              </div>
+              <img class="id-qr" src="${qrUrl}" crossorigin="anonymous" alt="QR" />
+            </div>
+            <div class="id-card-footer">If found, please return to MCUT University Administration.</div>
+          </div>`;
+      } else if (profile.role === 'teacher') {
+        const deptLabel = roleRow.department ? `${roleRow.department.code} — ${roleRow.department.name}` : '—';
+        const qrPayload = [
+          'MCUT University',
+          'Faculty ID Card',
+          `Name: ${roleRow.first_name} ${roleRow.last_name}`,
+          `Employee No: ${roleRow.employee_number}`,
+          `Department: ${deptLabel}`,
+          `Designation: ${roleRow.designation || 'N/A'}`,
+          `Status: ${roleRow.status}`,
+          `ID: ${roleRow.id}`,
+        ].join('\n');
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrPayload)}`;
+
+        mount.innerHTML = `
+          <div id="id-card-export" class="id-card">
+            <div class="id-card-header">
+              ${logoHtml}
+              <div>
+                <div style="font-weight:700;font-size:14px;">MCUT University</div>
+                <div style="font-size:11px;opacity:.8;">Faculty Identification Card</div>
+              </div>
+            </div>
+            <div class="id-card-body">
+              <div class="id-photo">${photoHtml}</div>
+              <div class="id-info">
+                <div class="id-name">${escapeHtml(roleRow.first_name)} ${escapeHtml(roleRow.last_name)}</div>
+                <div class="id-row"><span>Emp #</span><strong>${escapeHtml(roleRow.employee_number)}</strong></div>
+                <div class="id-row"><span>Dept</span><strong>${escapeHtml(deptLabel)}</strong></div>
+                <div class="id-row"><span>Designation</span><strong>${escapeHtml(roleRow.designation || '—')}</strong></div>
+                <div class="id-row"><span>Status</span><strong>${escapeHtml(roleRow.status)}</strong></div>
+              </div>
+              <img class="id-qr" src="${qrUrl}" crossorigin="anonymous" alt="QR" />
+            </div>
+            <div class="id-card-footer">MCUT University — Faculty. Please return if found.</div>
+          </div>`;
+      }
+
+      // Inject shared card CSS once
+      if (!document.getElementById('id-card-style')) {
+        const style = document.createElement('style');
+        style.id = 'id-card-style';
+        style.textContent = `
+          .id-card { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; max-width:520px; margin:0 auto; }
+          .id-card-header { background:linear-gradient(135deg,var(--navy-900),var(--navy-800)); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; }
+          .id-card-body { padding:16px; display:flex; gap:14px; align-items:center; }
+          .id-photo { width:84px; height:100px; border-radius:8px; background:var(--bg); display:grid; place-items:center; flex-shrink:0; overflow:hidden; border:1px solid var(--border); }
+          .id-info { flex:1; min-width:0; }
+          .id-name { font-weight:700; font-size:15px; margin-bottom:6px; }
+          .id-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; gap:6px; }
+          .id-row span { color:var(--text-2); flex-shrink:0; }
+          .id-row strong { text-align:right; }
+          .id-qr { width:100px; height:100px; flex-shrink:0; }
+          .id-card-footer { padding:8px 16px; font-size:10px; text-align:center; color:var(--text-2); border-top:1px solid var(--border); }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+
+    /* ---------- Download card as PNG (uses html-to-image via CDN? No — use DOM canvas fallback) ----------
+       We use the browser's built-in SVG foreignObject serialization → canvas → PNG.
+       Works offline for simple cards; QR and photos must be CORS-friendly. */
+    async function downloadCardAsPng() {
+      const card = document.getElementById('id-card-export');
+      if (!card) return;
+      try {
+        // Use the lightweight dom-to-image-more library via dynamic import
+        const domtoimage = await import('https://cdn.jsdelivr.net/npm/dom-to-image-more@3.2.0/dist/dom-to-image-more.min.js')
+          .then(m => m.default || m);
+        const dataUrl = await domtoimage.toPng(card, { bgcolor: '#ffffff', scale: 2 });
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `mcut-id-card-${Date.now()}.png`;
+        a.click();
+        toast('ID card downloaded', 'success');
+      } catch (err) {
+        console.error(err);
+        toast('PNG download failed — try Print / Save as PDF instead', 'error');
+      }
+    }
+  </script>
+</body>
+</html>

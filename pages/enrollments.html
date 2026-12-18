@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enrollments — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml, toast, openModal, closeModal, confirmDialog } from '../js/common.js';
+
+    let role = '';
+    let profileObj = null;
+
+    (async () => {
+      const profile = await requireAuth(['admin','teacher']);
+      if (!profile) return;
+      profileObj = profile;
+      role = profile.role;
+      renderShell(profile, 'Enrollments');
+      await render();
+      document.getElementById('content').addEventListener('click', handleClicks);
+    })();
+
+    async function render() {
+      const content = document.getElementById('content');
+      content.innerHTML = `
+        <div class="toolbar">
+          <select class="select" id="offering-select" style="max-width:480px;">
+            <option value="">— Select course offering —</option>
+          </select>
+          <div class="toolbar-spacer"></div>
+          ${role === 'admin' ? '<button class="btn btn-primary" id="btn-create-offering">+ Create Offering</button>' : ''}
+        </div>
+        <div class="card" id="enroll-card">
+          <div class="card-title">Enrolled Students</div>
+          <div id="enroll-list"><div class="empty-state">Select a course offering to view its students.</div></div>
+        </div>`;
+
+      let query = supabase
+        .from('course_offerings')
+        .select('id, section, capacity, course:courses(code, title), term:academic_terms(academic_year, semester), teacher:teachers!course_offerings_teacher_id_fkey(first_name, last_name)')
+        .order('created_at', { ascending: false });
+
+      if (role === 'teacher') {
+        const { data: t } = await supabase.from('teachers').select('id').eq('profile_id', profileObj.id).maybeSingle();
+        if (t) query = query.eq('teacher_id', t.id);
+      }
+
+      const { data, error } = await query;
+
+      const sel = document.getElementById('offering-select');
+      if (error) { toast(error.message, 'error'); return; }
+
+      const offerings = data || [];
+      if (!offerings.length) {
+        document.getElementById('enroll-list').innerHTML = `<div class="empty-state"><div class="icon">📝</div><div>No course offerings found.</div></div>`;
+      }
+      sel.innerHTML = `<option value="">— Select course offering —</option>` + offerings.map(o => {
+        const c = o.course ? `${o.course.code} — ${o.course.title}` : 'Course';
+        const t = o.term ? `${o.term.academic_year} Sem ${o.term.semester}` : 'Term';
+        const teacher = o.teacher ? ` (${o.teacher.first_name} ${o.teacher.last_name})` : ' (unassigned)';
+        return `<option value="${o.id}">${escapeHtml(c)} · Sec ${escapeHtml(o.section)} · ${escapeHtml(t)}${escapeHtml(teacher)}</option>`;
+      }).join('');
+
+      sel.addEventListener('change', loadEnrollments);
+    }
+
+    async function loadEnrollments() {
+      const offeringId = document.getElementById('offering-select').value;
+      const listEl = document.getElementById('enroll-list');
+      if (!offeringId) {
+        listEl.innerHTML = `<div class="empty-state">Select a course offering to view its students.</div>`;
+        return;
+      }
+      listEl.innerHTML = `Loading…`;
+
+      const { data, error } = await supabase
+        .from('enrollments')
+        .select('id, status, enrolled_at, student:students!enrollments_student_id_fkey(id, registration_number, first_name, last_name)')
+        .eq('offering_id', offeringId);
+
+      if (error) { listEl.innerHTML = `<div class="error-text show">${escapeHtml(error.message)}</div>`; return; }
+
+      const enrollBtn = role === 'admin'
+        ? `<button class="btn btn-primary btn-sm" id="btn-add-enroll">+ Enroll Student</button>`
+        : '';
+
+      if (!data.length) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">📭</div>
+            <div>No students enrolled in this offering yet.</div>
+            ${enrollBtn ? `<div style="margin-top:16px;">${enrollBtn}</div>` : ''}
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = `
+        ${enrollBtn ? `<div class="toolbar">${enrollBtn}</div>` : ''}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Reg #</th><th>Name</th><th>Status</th><th>Enrolled</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${data.map(e => `
+                <tr>
+                  <td><span class="badge badge-neutral">${escapeHtml(e.student.registration_number)}</span></td>
+                  <td>${escapeHtml(e.student.first_name)} ${escapeHtml(e.student.last_name)}</td>
+                  <td><span class="badge badge-success">${escapeHtml(e.status)}</span></td>
+                  <td>${new Date(e.enrolled_at).toLocaleDateString()}</td>
+                  <td>
+                    ${role === 'admin' ? `<button class="btn btn-danger btn-sm" data-action="unenroll" data-id="${e.id}">Drop</button>` : '—'}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function handleClicks(e) {
+      if (e.target.id === 'btn-create-offering') { openOfferingForm(); return; }
+      if (e.target.id === 'btn-add-enroll') { openEnrollForm(); return; }
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      if (btn.dataset.action === 'unenroll') dropEnrollment(btn.dataset.id);
+    }
+
+    async function openOfferingForm() {
+      const [coursesRes, termsRes, teachersRes] = await Promise.all([
+        supabase.from('courses').select('id, code, title').order('code'),
+        supabase.from('academic_terms').select('id, academic_year, semester').order('academic_year', { ascending: false }),
+        supabase.from('teachers').select('id, first_name, last_name, employee_number').order('employee_number'),
+      ]);
+
+      if (coursesRes.error || termsRes.error) {
+        toast((coursesRes.error || termsRes.error).message, 'error');
+        return;
+      }
+      if (!coursesRes.data?.length) { toast('Create at least one course first (Courses page).', 'error'); return; }
+      if (!termsRes.data?.length) { toast('Create at least one academic term first (Academic Terms page).', 'error'); return; }
+
+      openModal(`
+        <div class="modal-header"><h3>Create Course Offering</h3></div>
+        <div class="modal-body">
+          <form id="offering-form">
+            <div class="form-grid">
+              <div class="field full"><label class="label">Course *</label>
+                <select class="select" name="course_id" required id="of-course">
+                  <option value="">— Select —</option>
+                  ${coursesRes.data.map(c => `<option value="${c.id}">${escapeHtml(c.code)} — ${escapeHtml(c.title)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field full"><label class="label">Term *</label>
+                <select class="select" name="term_id" required id="of-term">
+                  <option value="">— Select —</option>
+                  ${termsRes.data.map(t => `<option value="${t.id}">${t.academic_year} Sem ${t.semester}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label class="label">Section *</label><input class="input" name="section" value="A" required /></div>
+              <div class="field"><label class="label">Capacity</label><input class="input" type="number" min="1" name="capacity" value="40" /></div>
+              <div class="field full"><label class="label">Teacher</label>
+                <select class="select" name="teacher_id" id="of-teacher">
+                  <option value="">— Unassigned —</option>
+                  ${(teachersRes.data || []).map(t => `<option value="${t.id}">${escapeHtml(t.first_name)} ${escapeHtml(t.last_name)} (${escapeHtml(t.employee_number)})</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close>Cancel</button>
+          <button class="btn btn-primary" id="offering-save">Create</button>
+        </div>`, (wrap) => {
+        wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+        wrap.querySelector('#offering-save').addEventListener('click', async () => {
+          const fd = new FormData(wrap.querySelector('#offering-form'));
+          const payload = {
+            course_id: fd.get('course_id'),
+            term_id: fd.get('term_id'),
+            section: (fd.get('section') || 'A').toString().trim() || 'A',
+            capacity: parseInt(fd.get('capacity'), 10) || null,
+            teacher_id: fd.get('teacher_id') || null,
+          };
+          if (!payload.course_id || !payload.term_id) { toast('Course and Term are required', 'error'); return; }
+          const res = await supabase.from('course_offerings').insert(payload).select().single();
+          if (res.error) { toast(res.error.message, 'error'); return; }
+          closeModal();
+          toast('Offering created', 'success');
+          await render();
+        });
+      });
+    }
+
+    async function openEnrollForm() {
+      const offeringId = document.getElementById('offering-select').value;
+      if (!offeringId) { toast('Select an offering first', 'error'); return; }
+
+      openModal(`
+        <div class="modal-header"><h3>Enroll Student</h3></div>
+        <div class="modal-body">
+          <div class="field">
+            <label class="label">Search student</label>
+            <input class="input" id="student-search" placeholder="Name or reg #" />
+          </div>
+          <div id="student-results" style="max-height:300px;overflow-y:auto;">Loading…</div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close>Close</button>
+        </div>`, (wrap) => {
+        wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+        const input = wrap.querySelector('#student-search');
+        const results = wrap.querySelector('#student-results');
+
+        const doSearch = async () => {
+          const q = input.value.trim();
+          let query = supabase.from('students')
+            .select('id, registration_number, first_name, last_name')
+            .eq('status', 'active')
+            .order('registration_number')
+            .limit(20);
+          if (q) query = query.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,registration_number.ilike.%${q}%`);
+          const { data, error } = await query;
+          if (error) { results.innerHTML = `<div class="error-text show">${escapeHtml(error.message)}</div>`; return; }
+          if (!data.length) { results.innerHTML = `<div class="empty-state">No matching students</div>`; return; }
+          results.innerHTML = data.map(s => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+              <div>
+                <div style="font-weight:600;">${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</div>
+                <div style="font-size:12px;color:var(--text-2);">${escapeHtml(s.registration_number)}</div>
+              </div>
+              <button class="btn btn-primary btn-sm" data-enroll="${s.id}">Enroll</button>
+            </div>`).join('');
+
+          results.querySelectorAll('button[data-enroll]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const res = await supabase.from('enrollments').insert({
+                student_id: btn.dataset.enroll,
+                offering_id: offeringId,
+                status: 'enrolled',
+              });
+              if (res.error) { toast(res.error.message, 'error'); return; }
+              toast('Student enrolled', 'success');
+              closeModal();
+              await loadEnrollments();
+            });
+          });
+        };
+
+        input.addEventListener('input', debounce(doSearch, 250));
+        doSearch();
+      });
+    }
+
+    function dropEnrollment(id) {
+      confirmDialog('Drop this enrollment?', async () => {
+        const { error } = await supabase.from('enrollments').delete().eq('id', id);
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Enrollment removed', 'success');
+        await loadEnrollments();
+      });
+    }
+
+    function debounce(fn, ms) {
+      let t;
+      return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+  </script>
+</body>
+</html>

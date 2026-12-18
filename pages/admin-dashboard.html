@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { loadAdminStats } from '../js/dashboard.js';
+    import { escapeHtml } from '../js/common.js';
+
+    (async () => {
+      const profile = await requireAuth(['admin']);
+      if (!profile) return;
+
+      renderShell(profile, 'Admin Dashboard');
+
+      document.getElementById('content').innerHTML = `
+        <div class="stat-grid" id="stat-grid">
+          <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
+          <div class="stat-card"><div class="stat-label">Total Teachers</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
+          <div class="stat-card"><div class="stat-label">Departments</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
+          <div class="stat-card"><div class="stat-label">Courses</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Welcome, ${escapeHtml(profile.full_name || profile.email)}</div>
+          <p style="color:var(--text-2);">Live data from your university database.</p>
+        </div>
+      `;
+
+      const stats = await loadAdminStats();
+      const grid = document.getElementById('stat-grid');
+      grid.innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">${stats.students}</div><div class="stat-hint">Active records in database</div></div>
+        <div class="stat-card"><div class="stat-label">Total Teachers</div><div class="stat-value">${stats.teachers}</div><div class="stat-hint">All registered teachers</div></div>
+        <div class="stat-card"><div class="stat-label">Departments</div><div class="stat-value">${stats.departments}</div><div class="stat-hint">University departments</div></div>
+        <div class="stat-card"><div class="stat-label">Courses</div><div class="stat-value">${stats.courses}</div><div class="stat-hint">All course catalog entries</div></div>
+      `;
+    })();
+  </script>
+</body>
+</html>
