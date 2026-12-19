@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { key: 'students',      label: 'Students',       icon: 'students',     href: 'students.html',       roles: ['admin'] },
   { key: 'teachers',      label: 'Teachers',       icon: 'teachers',     href: 'teachers.html',       roles: ['admin'] },
   { key: 'departments',   label: 'Departments',    icon: 'departments',  href: 'departments.html',    roles: ['admin'] },
+  { key: 'calendar', label: 'Academic Calendar', icon: 'terms', href: 'academic-calendar.html', roles: ['admin','teacher','student'] },
   { key: 'programs', label: 'Degree Programs', icon: 'courses', href: 'programs.html', roles: ['admin'] },
   { key: 'batches', label: 'Batches', icon: 'students', href: 'batches.html', roles: ['admin'] },
   { key: 'terms',         label: 'Academic Terms', icon: 'terms',        href: 'academic-terms.html', roles: ['admin'] },
@@ -28,7 +29,7 @@ const PAGE_KEY_FROM_FILE = (filename) => {
   const map = {
     'admin-dashboard.html': 'dashboard', 'teacher-dashboard.html': 'dashboard', 'student-dashboard.html': 'dashboard',
     'students.html': 'students', 'teachers.html': 'teachers', 'departments.html': 'departments',
-    'programs.html': 'programs', 'batches.html': 'batches',
+    'programs.html': 'programs', 'batches.html': 'batches', 'academic-calendar.html': 'calendar',
     'academic-terms.html': 'terms', 'courses.html': 'courses', 'enrollments.html': 'enrollments',
     'attendance.html': 'attendance', 'examinations.html': 'exams', 'results.html': 'results',
     'fees.html': 'fees', 'reports.html': 'reports', 'notifications.html': 'notifications',

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academic Calendar — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml, formatDate, toast } from '../js/common.js';
+
+    (async () => {
+      const profile = await requireAuth(['admin','teacher','student']);
+      if (!profile) return;
+      renderShell(profile, 'Academic Calendar');
+      await render(profile);
+    })();
+
+    async function render(profile) {
+      const isAdmin = profile.role === 'admin';
+      const content = document.getElementById('content');
+
+      content.innerHTML = `
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title">University Pattern — 2 Semesters Per Year</div>
+          <p style="color:var(--ink-soft);font-size:13px;line-height:1.6;">
+            The academic year is divided into two 16-week semesters:
+            <strong>Fall</strong> (Sep–Dec) and <strong>Spring</strong> (Feb–May).
+            Every new batch (BS-2024, BS-2025, etc.) follows the same calendar automatically.
+            <br>Calendar events are generated per term from the university template — admin doesn't create them individually.
+          </p>
+        </div>
+
+        <div class="dash-cols">
+          <div class="dash-card">
+            <h3>Fall Semester (Sem 1)</h3>
+            <div id="fall-template">Loading…</div>
+          </div>
+          <div class="dash-card">
+            <h3>Spring Semester (Sem 2)</h3>
+            <div id="spring-template">Loading…</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="card-title">Upcoming Events (Next 90 Days)</div>
+          <div id="upcoming">Loading…</div>
+        </div>
+
+        ${isAdmin ? `
+          <div class="card" style="margin-top:20px;">
+            <div class="card-title">Regenerate Calendar</div>
+            <p style="color:var(--ink-soft);font-size:13px;">
+              If you change the template, regenerate events for all current terms.
+            </p>
+            <button class="btn btn-primary" id="btn-regen">Regenerate all terms</button>
+          </div>
+        ` : ''}
+      `;
+
+      // Load template
+      const { data: template } = await supabase.from('academic_calendar_template')
+        .select('*').order('semester_no').order('week_offset');
+
+      const fallRows = (template || []).filter(t => t.semester_no === 1);
+      const springRows = (template || []).filter(t => t.semester_no === 2);
+
+      const fmtTemplate = (rows) => rows.map(r => `
+        <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:center;">
+          <span style="color:var(--ink-soft);min-width:70px;">Week ${r.week_offset}</span>
+          <span class="badge badge-${badgeForType(r.event_type)}" style="font-size:9px;">${escapeHtml(r.event_type)}</span>
+          <span style="flex:1;"><strong>${escapeHtml(r.title)}</strong>${r.description ? `<br><span style="font-size:11px;color:var(--ink-soft);">${escapeHtml(r.description)}</span>` : ''}</span>
+        </div>`).join('');
+
+      document.getElementById('fall-template').innerHTML = fallRows.length ? fmtTemplate(fallRows) : `<div class="empty-state">No template configured.</div>`;
+      document.getElementById('spring-template').innerHTML = springRows.length ? fmtTemplate(springRows) : `<div class="empty-state">No template configured.</div>`;
+
+      // Upcoming events (next 90 days across all terms)
+      const { data: upcoming } = await supabase
+        .from('academic_events')
+        .select('*, term:academic_terms!academic_events_term_id_fkey(academic_year, semester, degree_program)')
+        .gte('start_date', new Date().toISOString().slice(0,10))
+        .lte('start_date', new Date(Date.now() + 90*24*60*60*1000).toISOString().slice(0,10))
+        .order('start_date')
+        .limit(30);
+
+      document.getElementById('upcoming').innerHTML = (upcoming || []).length ? upcoming.map(e => `
+        <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;align-items:center;">
+          <span style="color:var(--ink-soft);min-width:90px;">${formatDate(e.start_date)}</span>
+          <span class="badge badge-${badgeForType(e.event_type)}" style="font-size:9px;">${escapeHtml(e.event_type)}</span>
+          <div style="flex:1;">
+            <strong>${escapeHtml(e.title)}</strong>
+            <div style="font-size:11px;color:var(--ink-soft);">${escapeHtml(e.term?.degree_program || 'BS')} ${e.term?.academic_year} · Sem ${e.term?.semester}</div>
+          </div>
+        </div>`).join('') :
+        `<div class="empty-state" style="padding:20px;">No upcoming events in the next 90 days.</div>`;
+
+      // Admin regenerate button
+      document.getElementById('btn-regen')?.addEventListener('click', async () => {
+        const { data: terms } = await supabase.from('academic_terms').select('id');
+        let count = 0;
+        for (const t of (terms || [])) {
+          const { error } = await supabase.rpc('generate_term_events', { p_term_id: t.id });
+          if (!error) count++;
+        }
+        toast(`Regenerated calendar for ${count} term(s)`, 'success');
+        await render(profile);
+      });
+    }
+
+    function badgeForType(t) {
+      if (t === 'exam') return 'warning';
+      if (t === 'result') return 'success';
+      if (t === 'fee') return 'danger';
+      return 'neutral';
+    }
+  </script>
+</body>
+</html>
