@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Degree Programs — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml, toast, openModal, closeModal, confirmDialog } from '../js/common.js';
+
+    let departments = [];
+    let terms = [];
+
+    (async () => {
+      const profile = await requireAuth(['admin']);
+      if (!profile) return;
+      renderShell(profile, 'Degree Programs');
+      await loadLookups();
+      await render();
+      document.getElementById('content').addEventListener('click', handleClicks);
+    })();
+
+    async function loadLookups() {
+      const [d, t] = await Promise.all([
+        supabase.from('departments').select('id, code, name').order('code'),
+        supabase.from('academic_terms').select('id, academic_year, semester, degree_program').order('academic_year', { ascending: false }),
+      ]);
+      departments = d.data || [];
+      terms = t.data || [];
+    }
+
+    async function render() {
+      document.getElementById('content').innerHTML = `
+        <div class="toolbar">
+          <button class="btn btn-primary" id="btn-add-program">+ Add Degree Program</button>
+          <div class="toolbar-spacer"></div>
+          <span style="font-size:12px;color:var(--ink-soft);">Each department offers one or more degree programs (BS, MS, PhD)</span>
+        </div>
+        <div class="card">
+          <div class="card-title">Degree Programs</div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>Program</th><th>Department</th><th>Level</th><th>Duration</th>
+                <th>Semesters</th><th>Credits</th><th>Max Years</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="prog-tbody"><tr><td colspan="8">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="card-title">Sessions (Program × Semester × Term)</div>
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm" id="btn-add-session">+ Add Session</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr>
+                <th>Session Code</th><th>Program</th><th>Semester #</th><th>Term</th><th>Status</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="sess-tbody"><tr><td colspan="6">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>`;
+
+      await renderPrograms();
+      await renderSessions();
+    }
+
+    async function renderPrograms() {
+      const { data, error } = await supabase
+        .from('department_programs')
+        .select('*, department:departments!department_programs_department_id_fkey(code, name)')
+        .order('program_code');
+      const tb = document.getElementById('prog-tbody');
+      if (error) { tb.innerHTML = `<tr><td colspan="8" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
+      if (!data.length) {
+        tb.innerHTML = `<tr><td colspan="8"><div class="empty-state">No programs yet. Click "+ Add Degree Program".</div></td></tr>`;
+        return;
+      }
+      tb.innerHTML = data.map(p => `
+        <tr>
+          <td><span class="badge badge-neutral">${escapeHtml(p.program_code)}</span></td>
+          <td>${escapeHtml(p.department?.code || '—')} — ${escapeHtml(p.department?.name || '')}</td>
+          <td>${escapeHtml(p.degree_level)}</td>
+          <td>${p.duration_years} yrs</td>
+          <td>${p.total_semesters}</td>
+          <td>${p.total_credits}</td>
+          <td>${p.max_years}</td>
+          <td>
+            <button class="btn btn-ghost btn-sm" data-action="edit-prog" data-id="${p.id}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="del-prog" data-id="${p.id}">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function renderSessions() {
+      const { data, error } = await supabase
+        .from('sessions')
+        .select('*, program:department_programs!sessions_program_id_fkey(program_code, degree_level), term:academic_terms!sessions_term_id_fkey(academic_year, semester)')
+        .order('created_at', { ascending: false });
+      const tb = document.getElementById('sess-tbody');
+      if (error) { tb.innerHTML = `<tr><td colspan="6" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
+      if (!data.length) {
+        tb.innerHTML = `<tr><td colspan="6"><div class="empty-state">No sessions yet.</div></td></tr>`;
+        return;
+      }
+      tb.innerHTML = data.map(s => `
+        <tr>
+          <td><span class="badge badge-neutral">${escapeHtml(s.session_code)}</span></td>
+          <td>${escapeHtml(s.program?.program_code || '—')}</td>
+          <td>Sem ${s.semester_number}</td>
+          <td>${s.term ? `${s.term.academic_year} · Sem ${s.term.semester}` : '—'}</td>
+          <td><span class="badge ${s.status === 'active' ? 'badge-success' : s.status === 'closed' ? 'badge-neutral' : 'badge-warning'}">${escapeHtml(s.status)}</span></td>
+          <td>
+            <button class="btn btn-danger btn-sm" data-action="del-sess" data-id="${s.id}">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function handleClicks(e) {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) {
+        if (e.target.id === 'btn-add-program') openProgramForm();
+        if (e.target.id === 'btn-add-session') openSessionForm();
+        return;
+      }
+      const { action, id } = btn.dataset;
+      if (action === 'edit-prog') editProgram(id);
+      if (action === 'del-prog') deleteProgram(id);
+      if (action === 'del-sess') deleteSession(id);
+    }
+
+    function openProgramForm(program = null) {
+      const isEdit = !!program;
+      openModal(`
+        <div class="modal-header"><h3>${isEdit ? 'Edit' : 'Add'} Degree Program</h3></div>
+        <div class="modal-body">
+          <form id="prog-form">
+            <div class="form-grid">
+              <div class="field"><label class="label">Department *</label>
+                <select class="select" name="department_id" required>
+                  <option value="">— Select —</option>
+                  ${departments.map(d => `<option value="${d.id}" ${program?.department_id === d.id ? 'selected' : ''}>${escapeHtml(d.code)} — ${escapeHtml(d.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label class="label">Program Code *</label><input class="input" name="program_code" required value="${escapeHtml(program?.program_code || '')}" placeholder="BS-CS" /></div>
+              <div class="field"><label class="label">Degree Level *</label>
+                <select class="select" name="degree_level">
+                  ${['BS','MS','PhD'].map(l => `<option value="${l}" ${program?.degree_level === l ? 'selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label class="label">Duration (years) *</label><input class="input" type="number" min="1" max="6" name="duration_years" required value="${program?.duration_years || 4}" /></div>
+              <div class="field"><label class="label">Total Semesters *</label><input class="input" type="number" min="2" max="12" name="total_semesters" required value="${program?.total_semesters || 8}" /></div>
+              <div class="field"><label class="label">Total Credits *</label><input class="input" type="number" min="10" max="200" name="total_credits" required value="${program?.total_credits || 130}" /></div>
+              <div class="field"><label class="label">Max Years to Complete *</label><input class="input" type="number" min="2" max="10" name="max_years" required value="${program?.max_years || 6}" /></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close>Cancel</button>
+          <button class="btn btn-primary" id="prog-save">${isEdit ? 'Save' : 'Create'}</button>
+        </div>`, (wrap) => {
+        wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+        wrap.querySelector('#prog-save').addEventListener('click', async () => {
+          const fd = new FormData(wrap.querySelector('#prog-form'));
+          const payload = {
+            department_id: fd.get('department_id'),
+            program_code: (fd.get('program_code') || '').toString().trim().toUpperCase(),
+            degree_level: fd.get('degree_level'),
+            duration_years: parseInt(fd.get('duration_years'), 10),
+            total_semesters: parseInt(fd.get('total_semesters'), 10),
+            total_credits: parseInt(fd.get('total_credits'), 10),
+            max_years: parseInt(fd.get('max_years'), 10),
+          };
+          if (!payload.department_id || !payload.program_code) { toast('Department and Program Code required', 'error'); return; }
+          const res = isEdit
+            ? await supabase.from('department_programs').update(payload).eq('id', program.id)
+            : await supabase.from('department_programs').insert(payload);
+          if (res.error) { toast(res.error.message, 'error'); return; }
+          closeModal(); toast(isEdit ? 'Program updated' : 'Program created', 'success');
+          await render();
+        });
+      });
+    }
+
+    async function editProgram(id) {
+      const { data, error } = await supabase.from('department_programs').select('*').eq('id', id).single();
+      if (error) { toast(error.message, 'error'); return; }
+      openProgramForm(data);
+    }
+
+    function deleteProgram(id) {
+      confirmDialog('Delete this degree program? Sessions linked will be removed.', async () => {
+        const { error } = await supabase.from('department_programs').delete().eq('id', id);
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Program deleted', 'success');
+        await render();
+      });
+    }
+
+    async function openSessionForm() {
+      const { data: programs } = await supabase.from('department_programs').select('id, program_code').order('program_code');
+      if (!programs?.length) { toast('Add a degree program first', 'error'); return; }
+      if (!terms.length) { toast('Add an academic term first', 'error'); return; }
+
+      openModal(`
+        <div class="modal-header"><h3>Add Session</h3></div>
+        <div class="modal-body">
+          <form id="sess-form">
+            <div class="form-grid">
+              <div class="field full"><label class="label">Program *</label>
+                <select class="select" name="program_id" required>
+                  <option value="">— Select —</option>
+                  ${programs.map(p => `<option value="${p.id}">${escapeHtml(p.program_code)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field full"><label class="label">Term *</label>
+                <select class="select" name="term_id" required>
+                  <option value="">— Select —</option>
+                  ${terms.map(t => `<option value="${t.id}">${t.academic_year} · Sem ${t.semester} (${escapeHtml(t.degree_program || 'BS')})</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label class="label">Semester Number *</label><input class="input" type="number" min="1" max="12" name="semester_number" required value="1" /></div>
+              <div class="field"><label class="label">Session Code *</label><input class="input" name="session_code" required placeholder="BS-CS-2024-S1-Fall2024" /></div>
+              <div class="field"><label class="label">Status</label>
+                <select class="select" name="status">
+                  ${['planned','active','closed'].map(s => `<option value="${s}">${s}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close>Cancel</button>
+          <button class="btn btn-primary" id="sess-save">Create</button>
+        </div>`, (wrap) => {
+        wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
+        wrap.querySelector('#sess-save').addEventListener('click', async () => {
+          const fd = new FormData(wrap.querySelector('#sess-form'));
+          const payload = {
+            program_id: fd.get('program_id'),
+            term_id: fd.get('term_id'),
+            semester_number: parseInt(fd.get('semester_number'), 10),
+            session_code: (fd.get('session_code') || '').toString().trim(),
+            status: fd.get('status'),
+          };
+          if (!payload.program_id || !payload.term_id || !payload.session_code) { toast('All fields required', 'error'); return; }
+          const res = await supabase.from('sessions').insert(payload);
+          if (res.error) { toast(res.error.message, 'error'); return; }
+          closeModal(); toast('Session created', 'success');
+          await renderSessions();
+        });
+      });
+    }
+
+    function deleteSession(id) {
+      confirmDialog('Delete this session?', async () => {
+        const { error } = await supabase.from('sessions').delete().eq('id', id);
+        if (error) { toast(error.message, 'error'); return; }
+        toast('Session deleted', 'success');
+        await renderSessions();
+      });
+    }
+  </script>
+</body>
+</html>
