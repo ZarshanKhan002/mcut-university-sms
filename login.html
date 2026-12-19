@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MCUT University SMS — Portal</title>
+  <title>MCUT EDU — Portal</title>
   <link rel="stylesheet" href="css/style.css" />
   <style>
     /* ============================================================
-       Landing page — 5-diamond module layout
+       Landing page — 5-diamond fan → brand diamond
+       Brand colors: sage / terra / cream (MCUT brand)
        ============================================================ */
     body { background: #FAF8F4; }
 
@@ -19,14 +20,24 @@
       gap: 40px;
       align-items: center;
       position: relative;
+      max-width: 1400px;
+      margin: 0 auto;
     }
 
+    /* ---------- Left: 5-diamond fan ---------- */
     .diamond-fan {
       position: relative;
       height: 620px;
       max-width: 520px;
       margin: 0 auto;
       width: 100%;
+    }
+    .diamond-fan > svg.connectors {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 1;
     }
     .module-tile {
       position: absolute;
@@ -42,9 +53,10 @@
       border: 6px solid #fff;
       color: #fff;
       overflow: hidden;
+      z-index: 2;
     }
     .module-tile:hover {
-      transform: rotate(45deg) scale(1.05);
+      transform: rotate(45deg) scale(1.06);
       box-shadow: 0 20px 44px rgba(31,42,36,.22);
     }
     .module-tile > .tile-inner {
@@ -57,132 +69,167 @@
       gap: 8px;
     }
     .module-tile .tile-icon {
-      width: 40px; height: 40px;
+      width: 44px; height: 44px;
       display: grid; place-items: center;
     }
-    .module-tile .tile-icon svg { width: 40px; height: 40px; }
+    .module-tile .tile-icon svg { width: 44px; height: 44px; }
     .module-tile .tile-label {
       font-family: var(--font-display);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       line-height: 1.25;
       text-align: center;
+      color: #fff;
     }
     .module-tile .tile-hint {
       font-size: 10px;
       opacity: .85;
       font-weight: 500;
+      color: #fff;
     }
 
-    .tile-admin     { top: 0;    left: 45%; background: linear-gradient(135deg, #2B3F5C, #14213D); }
-    .tile-teacher   { top: 90px; left: 15%; background: linear-gradient(135deg, #F2B866, #D89B6A); }
-    .tile-student   { top: 230px; left: 0;   background: linear-gradient(135deg, #57B89A, #3F7A5C); }
-    .tile-result    { top: 370px; left: 15%; background: linear-gradient(135deg, #7A6FE0, #5A4FCF); }
-    .tile-portal    { top: 450px; left: 45%; background: linear-gradient(135deg, #57B89A, #2E5F47); }
+    /* Tile positions — fan out toward brand diamond (right) */
+    .tile-admin   { top: 10px;  left: 46%;  background: linear-gradient(135deg, #2B3F5C, #14213D); }
+    .tile-teacher { top: 95px;  left: 16%;  background: linear-gradient(135deg, #F2B866, #D89B6A); }
+    .tile-student { top: 220px; left: 0%;   background: linear-gradient(135deg, #57B89A, #3F7A5C); }
+    .tile-result  { top: 355px; left: 16%;  background: linear-gradient(135deg, #8B7DE0, #5A4FCF); }
+    .tile-portal  { top: 440px; left: 46%;  background: linear-gradient(135deg, #57B89A, #2E5F47); }
 
-    .diamond-fan > svg.connectors {
-      position: absolute;
-      inset: 0;
-      width: 100%; height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Right: big brand diamond */
+    /* ---------- Right: brand diamond ---------- */
     .brand-diamond {
       position: relative;
       width: 420px;
       height: 420px;
       margin: 0 auto;
       transform: rotate(45deg);
-      border-radius: 28px;
+      border-radius: 30px;
       background: #fff;
-      box-shadow: 0 20px 60px rgba(31,42,36,.18);
-      border: 8px solid #fff;
+      box-shadow: 0 24px 70px rgba(31,42,36,.16);
+      border: 10px solid #fff;
       display: grid;
       place-items: center;
       animation: floatCard 6s ease-in-out infinite;
     }
     @keyframes floatCard {
       0%, 100% { transform: rotate(45deg) translateY(0); }
-      50%      { transform: rotate(45deg) translateY(-10px); }
+      50%      { transform: rotate(45deg) translateY(-8px); }
     }
     .brand-diamond > .brand-inner {
       transform: rotate(-45deg);
       text-align: center;
-      padding: 24px;
+      padding: 24px 30px;
+      width: 100%;
     }
-    .brand-inner .logo-badge {
-      width: 88px; height: 88px;
-      margin: 0 auto 10px;
-      display: grid; place-items: center;
-      overflow: hidden;
-      color: #2B3F5C;
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 42px;
-    }
-    .brand-inner .logo-badge img { width: 100%; height: 100%; object-fit: contain; }
-    .brand-inner .brand-name {
-      font-family: var(--font-display);
-      font-size: 30px;
-      font-weight: 800;
-      color: #2B3F5C;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      padding: 0 8px;
-    }
-    .brand-inner .brand-chevron {
-      margin: 10px auto 6px;
-      width: 70%;
-      height: 14px;
+    /* Top chevron (green, like reference) */
+    .brand-inner .brand-chevron-top {
+      width: 76%;
+      height: 26px;
       display: block;
+      margin: 0 auto 4px;
     }
-    .brand-inner .brand-tag {
-      font-size: 13px;
+    /* Bottom chevron */
+    .brand-inner .brand-chevron-bot {
+      width: 76%;
+      height: 26px;
+      display: block;
+      margin: 4px auto 0;
+    }
+    /* Cap icon + wordmark row */
+    .brand-inner .brand-logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 8px 0;
+    }
+    .brand-inner .brand-cap {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      color: var(--sage);
+    }
+    .brand-inner .brand-cap svg { width: 56px; height: 56px; }
+    .brand-inner .brand-word {
+      font-family: var(--font-display);
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #2B3F5C;
+      line-height: 1;
+      display: flex;
+      align-items: baseline;
+    }
+    .brand-inner .brand-word .word-main { color: #2B3F5C; }
+    .brand-inner .brand-word .word-sub  { color: var(--sage); font-size: 22px; font-weight: 800; margin-left: 2px; letter-spacing: 0; }
+    .brand-inner .brand-sublabel {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: #2B3F5C;
+      margin-top: 6px;
+      letter-spacing: 0.02em;
+    }
+    .brand-inner .brand-caption {
+      font-size: 10px;
       color: var(--ink-soft);
-      font-weight: 600;
       margin-top: 4px;
+      letter-spacing: 0.04em;
     }
-    .brand-inner .brand-sub {
-      font-size: 11px;
-      color: var(--ink-soft);
-      margin-top: 2px;
+    /* Uploaded logo (when admin sets one) — replaces the cap icon */
+    .brand-inner .brand-cap img {
+      width: 56px; height: 56px;
+      object-fit: contain;
     }
 
+    /* ---------- Responsive: tablet ---------- */
     @media (max-width: 1024px) {
-      .landing-wrap { grid-template-columns: 1fr; padding: 20px; gap: 30px; }
-      .brand-diamond { width: 260px; height: 260px; order: -1; }
-      .brand-inner .brand-name { font-size: 22px; }
-      .brand-inner .logo-badge { width: 60px; height: 60px; font-size: 30px; }
+      .landing-wrap { grid-template-columns: 1fr; padding: 20px; gap: 16px; }
+      .brand-diamond { width: 260px; height: 260px; order: -1; border-width: 6px; }
+      .brand-inner .brand-word { font-size: 28px; }
+      .brand-inner .brand-word .word-sub { font-size: 15px; }
+      .brand-inner .brand-cap, .brand-inner .brand-cap svg, .brand-inner .brand-cap img { width: 36px; height: 36px; }
+      .brand-inner .brand-sublabel { font-size: 10px; }
+      .brand-inner .brand-chevron-top, .brand-inner .brand-chevron-bot { height: 18px; }
       .diamond-fan { height: 460px; max-width: 380px; }
       .module-tile { width: 140px; height: 140px; border-width: 4px; border-radius: 16px; }
-      .module-tile .tile-icon svg { width: 30px; height: 30px; }
-      .module-tile .tile-label { font-size: 12px; }
-      .tile-admin   { top: 20px;  left: 45%; }
-      .tile-teacher { top: 80px;  left: 10%; }
-      .tile-student { top: 170px; left: -2%; }
-      .tile-result  { top: 260px; left: 10%; }
-      .tile-portal  { top: 320px; left: 45%; }
-    }
-    @media (max-width: 640px) {
-      .landing-wrap { padding: 12px; gap: 20px; }
-      .brand-diamond { width: 200px; height: 200px; border-width: 6px; }
-      .brand-inner .brand-name { font-size: 16px; }
-      .brand-inner .brand-tag { font-size: 11px; }
-      .brand-inner .logo-badge { width: 44px; height: 44px; font-size: 22px; }
-      .diamond-fan { height: 380px; max-width: 320px; }
-      .module-tile { width: 110px; height: 110px; border-width: 3px; border-radius: 12px; }
-      .module-tile .tile-icon svg { width: 24px; height: 24px; }
-      .module-tile .tile-label { font-size: 10px; }
-      .module-tile .tile-hint { display: none; }
-      .tile-admin   { top: 10px;  left: 45%; }
-      .tile-teacher { top: 55px;  left: 8%; }
-      .tile-student { top: 135px; left: -4%; }
-      .tile-result  { top: 210px; left: 8%; }
-      .tile-portal  { top: 260px; left: 45%; }
+      .module-tile .tile-icon, .module-tile .tile-icon svg { width: 30px; height: 30px; }
+      .module-tile .tile-label { font-size: 11px; }
+      .module-tile .tile-hint { font-size: 9px; }
+      .tile-admin   { top: 16px;  left: 46%; }
+      .tile-teacher { top: 76px;  left: 12%; }
+      .tile-student { top: 168px; left: 0%; }
+      .tile-result  { top: 260px; left: 12%; }
+      .tile-portal  { top: 320px; left: 46%; }
     }
 
+    /* ---------- Responsive: phone ---------- */
+    @media (max-width: 640px) {
+      .landing-wrap { padding: 10px; gap: 8px; }
+      .brand-diamond { width: 190px; height: 190px; border-width: 5px; border-radius: 22px; }
+      .brand-inner { padding: 8px 6px; }
+      .brand-inner .brand-word { font-size: 20px; }
+      .brand-inner .brand-word .word-sub { font-size: 11px; }
+      .brand-inner .brand-cap, .brand-inner .brand-cap svg, .brand-inner .brand-cap img { width: 26px; height: 26px; }
+      .brand-inner .brand-sublabel { font-size: 8px; margin-top: 3px; }
+      .brand-inner .brand-caption { display: none; }
+      .brand-inner .brand-chevron-top, .brand-inner .brand-chevron-bot { height: 12px; width: 60%; }
+
+      .diamond-fan { height: 420px; max-width: 340px; }
+      .module-tile { width: 118px; height: 118px; border-width: 4px; border-radius: 14px; }
+      .module-tile .tile-icon, .module-tile .tile-icon svg { width: 24px; height: 24px; }
+      .module-tile .tile-label { font-size: 10px; line-height: 1.15; }
+      .module-tile .tile-hint { display: none; }
+
+      /* Re-arrange tiles vertically in a zig-zag on phone */
+      .tile-admin   { top: 0px;    left: 42%; }
+      .tile-teacher { top: 62px;   left: 8%; }
+      .tile-student { top: 148px;  left: 42%; }
+      .tile-result  { top: 210px;  left: 8%; }
+      .tile-portal  { top: 296px;  left: 42%; }
+    }
+
+    /* Login modal overrides */
     .login-modal .modal-body { padding: 24px 26px; }
     .login-modal .login-form { padding: 0; box-shadow: none; max-width: none; }
     .login-modal .login-form h2 { font-size: 20px; }
@@ -192,12 +239,14 @@
   <div class="landing-wrap">
     <div class="diamond-fan" id="diamond-fan">
       <svg class="connectors" viewBox="0 0 520 620" preserveAspectRatio="none">
-        <path d="M 270 100 Q 400 200 470 310" stroke="#B7B0A4" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
-        <path d="M 180 190 Q 320 260 470 310" stroke="#B7B0A4" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
-        <path d="M 100 280 Q 280 300 470 310" stroke="#B7B0A4" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
-        <path d="M 170 370 Q 320 340 470 310" stroke="#B7B0A4" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
-        <path d="M 270 460 Q 400 400 470 310" stroke="#B7B0A4" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
-        <circle cx="470" cy="310" r="10" fill="#B7B0A4"/>
+        <!-- Lines from each tile's right edge to a common hub near the brand diamond -->
+        <line x1="270" y1="105" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
+        <line x1="185" y1="190" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
+        <line x1="95"  y1="280" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
+        <line x1="185" y1="380" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
+        <line x1="270" y1="465" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
+        <!-- Hub circle -->
+        <circle cx="470" cy="310" r="10" fill="#9AA39C" opacity="0.8"/>
       </svg>
 
       <div class="module-tile tile-admin" data-module="admin">
@@ -251,15 +300,33 @@
       </div>
     </div>
 
+    <!-- Brand diamond — reference style: chevron top + cap + wordmark + sublabel + chevron bottom -->
     <div class="brand-diamond">
       <div class="brand-inner">
-        <div class="logo-badge" id="brand-logo-slot"></div>
-        <div class="brand-name" id="brand-name-slot">MCUT UNIVERSITY</div>
-        <svg class="brand-chevron" viewBox="0 0 100 14" preserveAspectRatio="none">
-          <path d="M 5 12 L 50 2 L 95 12" stroke="#57B89A" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <svg class="brand-chevron-top" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 8 26 L 100 4 L 192 26" stroke="#57B89A" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <div class="brand-tag">Management System</div>
-        <div class="brand-sub">Cloud-Based · Secure · Free</div>
+
+        <div class="brand-logo-row">
+          <div class="brand-cap" id="brand-cap-slot">
+            <!-- Default: graduation cap icon (green) -->
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 20 24 10l20 10-20 10L4 20Z"/>
+              <path d="M12 24v10c6 4 18 4 24 0V24"/>
+              <path d="M38 20v10"/>
+            </svg>
+          </div>
+          <div class="brand-word">
+            <span class="word-main" id="brand-word-main">MCUT</span><span class="word-sub" id="brand-word-sub">EDU</span>
+          </div>
+        </div>
+
+        <div class="brand-sublabel" id="brand-sublabel">University Management System</div>
+        <div class="brand-caption">Cloud-Based · Secure · Free</div>
+
+        <svg class="brand-chevron-bot" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 8 4 L 100 26 L 192 4" stroke="#57B89A" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </div>
     </div>
   </div>
@@ -271,37 +338,37 @@
     import { supabase } from './js/supabase-client.js';
     import { openModal, closeModal, toast, escapeHtml } from './js/common.js';
 
-    // Load university name + logo
+    /* --- Load university name + logo --- */
     (async () => {
       const { data } = await supabase.from('university_settings').select('key, value').in('key', ['logo_path', 'university_name']);
       if (!data) return;
       const map = {}; data.forEach(r => { map[r.key] = r.value; });
 
       if (map.university_name) {
-        document.getElementById('brand-name-slot').textContent = String(map.university_name).toUpperCase();
+        const name = String(map.university_name).trim();
+        // Split "MCUT University" → main="MCUT", sub="University"
+        const parts = name.split(/\s+/);
+        const main = parts[0] || 'MCUT';
+        const sub  = parts.slice(1).join(' ') || 'EDU';
+        document.getElementById('brand-word-main').textContent = main.toUpperCase();
+        document.getElementById('brand-word-sub').textContent = sub.toUpperCase();
       }
+
       if (map.logo_path && typeof map.logo_path === 'string') {
         const { data: pub } = supabase.storage.from('branding').getPublicUrl(map.logo_path);
         if (pub?.publicUrl) {
-          const logoSlot = document.getElementById('brand-logo-slot');
-          logoSlot.innerHTML = `<img src="${pub.publicUrl}?t=${Date.now()}" alt="logo" />`;
+          document.getElementById('brand-cap-slot').innerHTML = `<img src="${pub.publicUrl}?t=${Date.now()}" alt="logo" />`;
         }
-      } else {
-        // No logo uploaded yet — show a subtle university icon instead of "M"
-        const logoSlot = document.getElementById('brand-logo-slot');
-        logoSlot.innerHTML = `<svg viewBox="0 0 48 48" width="88" height="88" fill="none" stroke="#2B3F5C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 20 24 10l20 10-20 10L4 20Z"/>
-          <path d="M12 24v10c6 4 18 4 24 0V24"/>
-        </svg>`;
       }
     })();
 
-    // If already logged in → redirect to dashboard
+    /* --- If logged in already, go straight to dashboard --- */
     (async () => {
       const profile = await getCurrentProfile();
       if (profile && profile.is_active) window.location.href = dashboardPathForRole(profile.role);
     })();
 
+    /* --- Tile click handlers --- */
     document.getElementById('diamond-fan')?.addEventListener('click', (e) => {
       const tile = e.target.closest('.module-tile');
       if (!tile) return;
@@ -318,18 +385,16 @@
       }
     }
 
-    /* ---------------- Login modal ---------------- */
+    /* ---------- Login modal ---------- */
     function openLoginForm(role) {
       const roleTitles = { admin: 'Administrator', teacher: 'Teacher', student: 'Student' };
-      const roleHints = { admin: 'admin@mcut.edu.pk', teacher: 'teacher@mcut.edu.pk', student: 'student@mcut.edu.pk' };
+      const roleHints  = { admin: 'admin@mcut.edu.pk', teacher: 'teacher@mcut.edu.pk', student: 'student@mcut.edu.pk' };
 
       openModal(`
         <div class="modal-header"><h3>${roleTitles[role]} Login</h3></div>
         <div class="modal-body login-modal">
           <form id="login-form" class="login-form" novalidate>
-            <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px;">
-              Sign in to access the ${roleTitles[role]} dashboard.
-            </p>
+            <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px;">Sign in to access the ${roleTitles[role]} dashboard.</p>
             <div class="field">
               <label class="label" for="email">Email address</label>
               <input class="input" type="email" id="email" name="email" autocomplete="email" required placeholder="${roleHints[role]}" />
@@ -391,12 +456,10 @@
             const profile = await getCurrentProfile();
             if (!profile) throw new Error('Could not load profile');
             if (!profile.is_active) throw new Error('Your account is disabled. Contact the administrator.');
-
             if (profile.role !== role) {
               const roleLabel = profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
               throw new Error(`This login is for ${roleTitles[role]} only. You are registered as ${roleLabel}.`);
             }
-
             closeModal();
             window.location.href = dashboardPathForRole(profile.role);
           } catch (err) {
@@ -418,7 +481,7 @@
       });
     }
 
-    /* ---------------- Check Results — REGISTRATION ONLY ---------------- */
+    /* ---------- Check Results — REGISTRATION ONLY ---------- */
     function openResultLookup() {
       openModal(`
         <div class="modal-header"><h3>Check Results</h3></div>
@@ -435,9 +498,8 @@
             <div id="lookup-result" style="margin-top:16px;"></div>
           </form>
         </div>
-        <div class="modal-footer">
-          <button class="btn btn-ghost" data-close>Close</button>
-        </div>`, (wrap) => {
+        <div class="modal-footer"><button class="btn btn-ghost" data-close>Close</button></div>
+      `, (wrap) => {
         wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
         const form = wrap.querySelector('#result-lookup-form');
         const btn = wrap.querySelector('#lookup-btn');
@@ -481,7 +543,7 @@
                         <td><span class="badge ${r.grade === 'A' ? 'badge-success' : r.grade === 'F' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(r.grade || '—')}</span></td>
                       </tr>`).join('')}
                   </tbody>
-                </table>` : `<div class="empty-state" style="padding:20px;">No published results for this student yet.</div>`}`;
+                </table>` : `<div class="empty-state" style="padding:20px;">No published results yet.</div>`}`;
           } catch (err) {
             out.innerHTML = `<div class="error-text show">${escapeHtml(err.message)}</div>`;
           } finally {
@@ -492,7 +554,7 @@
       });
     }
 
-    /* ---------------- Academic Portal (public catalog) ---------------- */
+    /* ---------- Academic Portal — public catalog ---------- */
     async function openAcademicPortal() {
       openModal(`
         <div class="modal-header"><h3>Academic Portal — Course Catalog</h3></div>
@@ -501,14 +563,14 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-ghost" data-close>Close</button>
-          <button class="btn btn-primary" id="portal-login">Login to access more</button>
-        </div>`, (wrap) => {
+          <button class="btn btn-primary" id="portal-login">Login to enroll</button>
+        </div>
+      `, (wrap) => {
         wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
         wrap.querySelector('#portal-login').addEventListener('click', () => {
           closeModal();
           openLoginForm('student');
         });
-
         const body = wrap.querySelector('#portal-body');
 
         (async () => {
@@ -525,14 +587,10 @@
               <div style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">
                 Browse the current academic catalog. Sign in for enrollment, attendance, results and more.
               </div>
+              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Departments (${depts.length})</h4>
+              ${depts.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">${depts.map(d => `<span class="badge badge-neutral">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</span>`).join('')}</div>` : `<div class="empty-state" style="padding:12px;">No departments yet.</div>`}
 
-              <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Departments (${depts.length})</h4>
-              ${depts.length ? `
-                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">
-                  ${depts.map(d => `<span class="badge badge-neutral">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</span>`).join('')}
-                </div>` : `<div class="empty-state" style="padding:12px;">No departments yet.</div>`}
-
-              <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Academic Terms (${terms.length})</h4>
+              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Academic Terms (${terms.length})</h4>
               ${terms.length ? `
                 <div class="table-wrap" style="margin-bottom:16px;">
                   <table class="table" style="font-size:12px;">
@@ -550,7 +608,7 @@
                   </table>
                 </div>` : `<div class="empty-state" style="padding:12px;">No terms yet.</div>`}
 
-              <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Courses (${courses.length})</h4>
+              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Courses (${courses.length})</h4>
               ${courses.length ? `
                 <div class="table-wrap">
                   <table class="table" style="font-size:12px;">
@@ -565,8 +623,7 @@
                         </tr>`).join('')}
                     </tbody>
                   </table>
-                </div>` : `<div class="empty-state" style="padding:12px;">No courses yet.</div>`}
-            `;
+                </div>` : `<div class="empty-state" style="padding:12px;">No courses yet.</div>`}`;
           } catch (err) {
             body.innerHTML = `<div class="error-text show">${escapeHtml(err.message)}</div>`;
           }
@@ -578,7 +635,7 @@
       const m = (msg || '').toLowerCase();
       if (m.includes('invalid login')) return 'Incorrect email or password.';
       if (m.includes('email not confirmed')) return 'Please confirm your email before signing in.';
-      if (m.includes('rate limit')) return 'Too many attempts. Please wait a moment and try again.';
+      if (m.includes('rate limit')) return 'Too many attempts. Please wait a moment.';
       if (m.includes('network')) return 'Network error. Check your connection.';
       if (m.includes('user not found')) return 'No account found for that email.';
       return msg || 'Sign-in failed. Please try again.';
