@@ -1,6 +1,7 @@
 import { supabase } from './supabase-client.js';
 import { signOut, dashboardPathForRole } from './auth.js';
 import { icon } from './icons.js';
+import { initGlobalSearch } from './search.js';
 
 const NAV_ITEMS = [
   { key: 'dashboard',     label: 'Dashboard',      icon: 'dashboard',     href: null,                  roles: ['admin','teacher','student'] },
@@ -135,7 +136,8 @@ export function renderShell(profile, pageTitle) {
     window.location.href = '../login.html';
   });
 
-  // Global search: filter sidebar items by text
+  // Global search — real data + sidebar filter
+  initGlobalSearch(profile);
   document.getElementById('global-search')?.addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase();
     document.querySelectorAll('.sidebar-item').forEach(a => {
