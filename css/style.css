@@ -1502,3 +1502,200 @@ button:focus-visible, a:focus-visible, .input:focus-visible, .select:focus-visib
 .sidebar-nav { -webkit-overflow-scrolling: touch; padding-bottom: 60px; }
 html { scroll-behavior: smooth; }
 * { -webkit-tap-highlight-color: transparent; }
+
+/* ============================================================
+   TOPBAR 2.0 — Rounded header, pill search, avatar chip
+   ============================================================ */
+
+.topbar {
+  height: 78px;
+  background: #F4F1EA;
+  border-bottom: none;
+  padding: 0 24px;
+  gap: 16px;
+  display: flex;
+  align-items: center;
+}
+.topbar-title { flex: 1; min-width: 0; }
+.topbar-title h1 { font-size: 20px; font-weight: 800; font-family: var(--font-display); }
+.breadcrumb { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+
+/* Search pill in the middle */
+.topbar-search {
+  display: flex; align-items: center; gap: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 8px 6px 14px;
+  height: 44px;
+  min-width: 320px;
+  max-width: 420px;
+  box-shadow: var(--shadow-sm);
+}
+.topbar-search-icon { color: var(--ink-soft); display: inline-flex; }
+.topbar-search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+.topbar-search input::placeholder { color: var(--ink-soft); }
+.topbar-mic {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  display: grid; place-items: center;
+}
+
+/* Right action group */
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.icon-btn {
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition: background var(--transition), transform var(--transition);
+  cursor: pointer;
+  font-size: 16px;
+}
+.icon-btn:hover { background: var(--sage-soft); text-decoration: none; transform: translateY(-1px); }
+
+/* Avatar chip with chevron + dropdown */
+.profile-menu {
+  position: relative;
+  display: flex; align-items: center; gap: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px 5px 5px;
+  height: 48px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.profile-menu:hover { background: #FAF8F4; }
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--sage);
+  color: #fff;
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.profile-info { line-height: 1.15; }
+.profile-name { font-weight: 700; font-size: 13px; color: var(--ink); }
+.profile-role { font-size: 11px; color: var(--ink-soft); text-transform: capitalize; }
+
+.profile-chevron { color: var(--ink-soft); font-size: 16px; margin-left: 4px; }
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 1000;
+}
+.profile-dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 500;
+}
+.profile-dropdown-item:hover { background: var(--sage-soft); color: var(--sage); text-decoration: none; }
+.profile-dropdown-item.logout { color: var(--danger); }
+.profile-dropdown-item.logout:hover { background: #FEE2E2; color: var(--danger); }
+
+/* Sidebar active pill like reference */
+.sidebar-item.active {
+  background: var(--terra-soft);
+  color: #A5643A;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--terra);
+}
+.sidebar-item.active .sidebar-icon { color: #A5643A; }
+
+/* Dark mode toggle */
+body.dark-mode {
+  --bg: #1F2A24;
+  --surface: #2A342E;
+  --ink: #E8E4DA;
+  --ink-soft: #A8AFA6;
+  --line: #3A463F;
+  --sage: #57B89A;
+  --sage-soft: #2E463A;
+  --terra: #D89B6A;
+  --terra-soft: #463625;
+  --card: #2A342E;
+  --text-1: #E8E4DA;
+  --text-2: #A8AFA6;
+  --border: #3A463F;
+}
+body.dark-mode .topbar { background: var(--bg); }
+body.dark-mode .topbar-search,
+body.dark-mode .icon-btn,
+body.dark-mode .profile-menu,
+body.dark-mode .card,
+body.dark-mode .modal,
+body.dark-mode .dash-card,
+body.dark-mode .dash-stat,
+body.dark-mode .dash-table,
+body.dark-mode .sidebar { background: var(--surface); border-color: var(--line); color: var(--ink); }
+body.dark-mode .sidebar { color: var(--ink); }
+body.dark-mode .sidebar-item { color: var(--ink-soft); }
+body.dark-mode .sidebar-item:hover { background: var(--sage-soft); color: var(--sage); }
+body.dark-mode .sidebar-item.active { background: var(--terra-soft); color: var(--terra); }
+body.dark-mode .table th { background: #232D27; color: var(--ink-soft); }
+body.dark-mode .table tbody tr:hover { background: #232D27; }
+body.dark-mode .input, body.dark-mode .select, body.dark-mode .textarea {
+  background: #232D27; border-color: var(--line); color: var(--ink);
+}
+
+/* Hide old logout button — logout is now in dropdown */
+.profile-menu > #logout-btn { display: none; }
+
+/* Responsive — search collapses on mobile */
+@media (max-width: 1024px) {
+  .topbar { height: 70px; padding: 0 14px; }
+  .topbar-search { min-width: 200px; max-width: 280px; height: 40px; }
+  .profile-info { display: none; }
+  .profile-menu { padding: 4px 6px; height: 44px; }
+  .profile-chevron { display: none; }
+  .hamburger { display: block; }
+}
+@media (max-width: 768px) {
+  .topbar-search { display: none; }
+  .icon-btn { width: 38px; height: 38px; }
+  .theme-toggle { display: none; }
+  .topbar-title h1 { font-size: 17px; }
+  .profile-menu { padding: 4px; height: 40px; }
+  .avatar { width: 34px; height: 34px; font-size: 12px; }
+}
+@media (max-width: 480px) {
+  .topbar { padding: 0 10px; gap: 8px; }
+  .topbar-title h1 { font-size: 15px; max-width: 50vw; }
+  .breadcrumb { display: none; }
+}
