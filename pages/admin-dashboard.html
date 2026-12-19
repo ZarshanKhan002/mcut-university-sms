@@ -5,44 +5,118 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Dashboard — MCUT University SMS</title>
   <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div id="app-shell"></div>
   <div id="toast-container"></div>
-
   <script type="module">
     import { requireAuth } from '../js/auth.js';
     import { renderShell } from '../js/layout.js';
-    import { loadAdminStats } from '../js/dashboard.js';
+    import { loadAdminStats, loadAdminDashboardExtras } from '../js/dashboard.js';
     import { escapeHtml } from '../js/common.js';
+    import { icon } from '../js/icons.js';
 
     (async () => {
       const profile = await requireAuth(['admin']);
       if (!profile) return;
+      renderShell(profile, 'Dashboard');
 
-      renderShell(profile, 'Admin Dashboard');
+      const content = document.getElementById('content');
+      content.innerHTML = `
+        <div class="dash-wrap">
+          <div class="dash-hero">
+            <div>
+              <div class="eyebrow">Academic Year ${new Date().getFullYear()}-${new Date().getFullYear()+1}</div>
+              <h2>Overall University Performance Dashboard</h2>
+              <button class="hero-cta" onclick="location.href='reports.html'">View Reports</button>
+            </div>
+            <svg class="hero-illustration" viewBox="0 0 180 120" fill="none">
+              <rect x="10" y="50" width="34" height="60" rx="4" fill="#FFFFFF" fill-opacity=".9"/>
+              <rect x="55" y="30" width="34" height="80" rx="4" fill="#FFFFFF" fill-opacity=".85"/>
+              <rect x="100" y="60" width="34" height="50" rx="4" fill="#FFFFFF" fill-opacity=".9"/>
+              <rect x="145" y="45" width="25" height="65" rx="4" fill="#FFFFFF" fill-opacity=".8"/>
+              <circle cx="35" cy="35" r="14" fill="#F2C38F"/>
+              <circle cx="140" cy="25" r="10" fill="#57B89A"/>
+            </svg>
+          </div>
 
-      document.getElementById('content').innerHTML = `
-        <div class="stat-grid" id="stat-grid">
-          <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
-          <div class="stat-card"><div class="stat-label">Total Teachers</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
-          <div class="stat-card"><div class="stat-label">Departments</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
-          <div class="stat-card"><div class="stat-label">Courses</div><div class="stat-value">—</div><div class="stat-hint">Loading…</div></div>
-        </div>
-        <div class="card">
-          <div class="card-title">Welcome, ${escapeHtml(profile.full_name || profile.email)}</div>
-          <p style="color:var(--text-2);">Live data from your university database.</p>
+          <div class="dash-stats" id="dash-stats">
+            <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#D89B6A;">${icon('graduation', 20)}</div><span class="trend">Students</span></div><div class="stat-label">Total Students</div><div class="stat-value">—</div></div>
+            <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#3F7A5C;">${icon('teachers', 20)}</div><span class="trend">Faculty</span></div><div class="stat-label">Total Teachers</div><div class="stat-value">—</div></div>
+            <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#1F2A24;">${icon('check', 20)}</div><span class="trend">Attendance</span></div><div class="stat-label">Attendance Rate</div><div class="stat-value">—</div></div>
+            <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#57B89A;">${icon('wallet', 20)}</div><span class="trend">Fees</span></div><div class="stat-label">Fee Collected</div><div class="stat-value">—</div></div>
+          </div>
+
+          <div class="dash-cols">
+            <div class="dash-card"><h3>Attendance Trend (Last 6 Months)</h3><canvas id="attChart" height="260"></canvas></div>
+            <div class="dash-card dash-panel"><h3>Department-wise Students</h3><div id="deptProgress"></div></div>
+          </div>
+
+          <div class="dash-table">
+            <div class="dt-head"><h3>Recent Student Registrations</h3><span class="dt-pill">${new Date().getFullYear()}</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Reg #</th><th>Department</th><th>Program</th><th>Status</th></tr></thead>
+                <tbody id="recent-students"><tr><td colspan="5">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       `;
 
-      const stats = await loadAdminStats();
-      const grid = document.getElementById('stat-grid');
-      grid.innerHTML = `
-        <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">${stats.students}</div><div class="stat-hint">Active records in database</div></div>
-        <div class="stat-card"><div class="stat-label">Total Teachers</div><div class="stat-value">${stats.teachers}</div><div class="stat-hint">All registered teachers</div></div>
-        <div class="stat-card"><div class="stat-label">Departments</div><div class="stat-value">${stats.departments}</div><div class="stat-hint">University departments</div></div>
-        <div class="stat-card"><div class="stat-label">Courses</div><div class="stat-value">${stats.courses}</div><div class="stat-hint">All course catalog entries</div></div>
+      const [stats, extras] = await Promise.all([loadAdminStats(), loadAdminDashboardExtras()]);
+
+      document.getElementById('dash-stats').innerHTML = `
+        <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#D89B6A;">${icon('graduation', 20)}</div><span class="trend">Students</span></div><div class="stat-label">Total Students</div><div class="stat-value">${stats.students}</div></div>
+        <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#3F7A5C;">${icon('teachers', 20)}</div><span class="trend">Faculty</span></div><div class="stat-label">Total Teachers</div><div class="stat-value">${stats.teachers}</div></div>
+        <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#1F2A24;">${icon('check', 20)}</div><span class="trend">Attendance</span></div><div class="stat-label">Attendance Rate</div><div class="stat-value">${extras.attendanceRate}%</div></div>
+        <div class="dash-stat"><div class="stat-top"><div class="stat-icon" style="background:#57B89A;">${icon('wallet', 20)}</div><span class="trend">Fees</span></div><div class="stat-label">Fee Collected</div><div class="stat-value">Rs ${extras.paid.toLocaleString()}</div></div>
       `;
+
+      const deptProgress = document.getElementById('deptProgress');
+      const deptEntries = Object.entries(extras.deptCounts).sort((a,b) => b[1]-a[1]).slice(0,5);
+      if (!deptEntries.length) {
+        deptProgress.innerHTML = `<div class="empty-state" style="padding:20px;">No department data yet.</div>`;
+      } else {
+        const maxVal = Math.max(...deptEntries.map(e => e[1]));
+        deptProgress.innerHTML = deptEntries.map(([code, count]) => `
+          <div class="dash-progress-row">
+            <div class="lbl"><span>${escapeHtml(code)}</span><strong>${count}</strong></div>
+            <div class="dash-bar"><span style="width:${(count/maxVal*100).toFixed(0)}%"></span></div>
+          </div>`).join('');
+      }
+
+      const recentTbody = document.getElementById('recent-students');
+      if (!extras.recentStudents.length) {
+        recentTbody.innerHTML = `<tr><td colspan="5"><div class="empty-state" style="padding:20px;">No students yet.</div></td></tr>`;
+      } else {
+        recentTbody.innerHTML = extras.recentStudents.map(s => {
+          const initials = (s.first_name[0] + s.last_name[0]).toUpperCase();
+          return `
+            <tr>
+              <td><span class="avatar-dot">${initials}</span>${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</td>
+              <td><span class="badge badge-neutral">${escapeHtml(s.registration_number)}</span></td>
+              <td>${escapeHtml(s.department?.code || '—')}</td>
+              <td>${escapeHtml(s.degree_program || 'BS')}</td>
+              <td><span class="status-chip">${escapeHtml(s.status)}</span></td>
+            </tr>`;
+        }).join('');
+      }
+
+      const months = Object.keys(extras.byMonth).sort();
+      const presentData = months.map(m => extras.byMonth[m].present);
+      const absentData  = months.map(m => extras.byMonth[m].absent);
+      const labels = months.map(m => { const [y, mo] = m.split('-'); return new Date(Number(y), Number(mo)-1).toLocaleString('en', { month: 'short' }); });
+
+      new Chart(document.getElementById('attChart'), {
+        type: 'bar',
+        data: { labels, datasets: [
+          { label: 'Present', data: presentData, backgroundColor: '#3F7A5C', borderRadius: 6 },
+          { label: 'Absent',  data: absentData,  backgroundColor: '#D89B6A', borderRadius: 6 },
+        ]},
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } },
+      });
     })();
   </script>
 </body>

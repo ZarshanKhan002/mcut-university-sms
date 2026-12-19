@@ -6,6 +6,8 @@
   <title>My Profile — MCUT University SMS</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/print.css" media="print" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body>
   <div id="app-shell"></div>
@@ -21,7 +23,6 @@
       if (!profile) return;
       renderShell(profile, 'My Profile');
 
-      // Resolve role-specific record
       let roleRow = null;
       if (profile.role === 'student') {
         const { data } = await supabase.from('students')
@@ -76,9 +77,10 @@
           <div class="card" style="max-width:660px;margin-top:24px;">
             <div class="card-title">My Student ID Card</div>
             <div id="my-card-mount"></div>
-            <div style="margin-top:14px;display:flex;gap:8px;">
-              <button class="btn btn-primary" id="my-card-print">Print / Save as PDF</button>
+            <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="my-card-print">Print</button>
               <button class="btn btn-ghost" id="my-card-png">Download PNG</button>
+              <button class="btn btn-ghost" id="my-card-pdf">Download PDF</button>
             </div>
           </div>
         ` : ''}
@@ -87,20 +89,20 @@
           <div class="card" style="max-width:660px;margin-top:24px;">
             <div class="card-title">My Faculty ID Card</div>
             <div id="my-card-mount"></div>
-            <div style="margin-top:14px;display:flex;gap:8px;">
-              <button class="btn btn-primary" id="my-card-print">Print / Save as PDF</button>
+            <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary" id="my-card-print">Print</button>
               <button class="btn btn-ghost" id="my-card-png">Download PNG</button>
+              <button class="btn btn-ghost" id="my-card-pdf">Download PDF</button>
             </div>
           </div>
         ` : ''}`;
 
-      /* ---------- Photo upload ---------- */
+      /* Photo upload */
       const existingPath = profile.photo_path || roleRow?.photo_path || null;
       if (existingPath) {
         const url = await signPhotoUrl(existingPath);
         if (url) {
-          document.getElementById('photo-preview').innerHTML =
-            `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
+          document.getElementById('photo-preview').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
         }
       }
 
@@ -132,11 +134,9 @@
           }
 
           const url = await signPhotoUrl(path);
-          document.getElementById('photo-preview').innerHTML =
-            `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
+          document.getElementById('photo-preview').innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
           toast('Photo uploaded', 'success');
-          // Refresh card after upload
-          await renderMyCard(profile, roleRow, existingPath ? path : null);
+          await renderMyCard(profile, roleRow, path);
         } catch (err) {
           console.error(err);
           toast(err.message || 'Upload failed', 'error');
@@ -164,15 +164,39 @@
         document.getElementById('pwd-form').reset();
       });
 
-      // Render student/teacher card on load
       if ((profile.role === 'student' || profile.role === 'teacher') && roleRow) {
         await renderMyCard(profile, roleRow, null);
         document.getElementById('my-card-print')?.addEventListener('click', () => window.print());
-        document.getElementById('my-card-png')?.addEventListener('click', downloadCardAsPng);
+        document.getElementById('my-card-png')?.addEventListener('click', async () => {
+          const card = document.getElementById('id-card-export');
+          if (!card || typeof html2canvas !== 'function') { toast('Library missing', 'error'); return; }
+          try {
+            const canvas = await html2canvas(card, { backgroundColor: '#ffffff', scale: 2, useCORS: true, allowTaint: false, logging: false });
+            const url = canvas.toDataURL('image/png');
+            const a = document.createElement('a'); a.href = url;
+            a.download = `mcut-id-card-${Date.now()}.png`; a.click();
+            toast('Downloaded PNG', 'success');
+          } catch (err) { console.error(err); toast('PNG failed', 'error'); }
+        });
+        document.getElementById('my-card-pdf')?.addEventListener('click', async () => {
+          const card = document.getElementById('id-card-export');
+          if (!card || typeof html2canvas !== 'function' || !window.jspdf) { toast('Library missing', 'error'); return; }
+          try {
+            const canvas = await html2canvas(card, { backgroundColor: '#ffffff', scale: 2, useCORS: true, allowTaint: false, logging: false });
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageW = pdf.internal.pageSize.getWidth();
+            const imgW = 100;
+            const imgH = (canvas.height / canvas.width) * imgW;
+            pdf.addImage(imgData, 'PNG', (pageW - imgW) / 2, 20, imgW, imgH);
+            pdf.save(`mcut-id-card-${Date.now()}.pdf`);
+            toast('Downloaded PDF', 'success');
+          } catch (err) { console.error(err); toast('PDF failed', 'error'); }
+        });
       }
     })();
 
-    /* ---------- Render the ID card in the mount ---------- */
     async function renderMyCard(profile, roleRow, overridePhotoPath) {
       const mount = document.getElementById('my-card-mount');
       if (!mount) return;
@@ -180,40 +204,35 @@
       const photoPath = overridePhotoPath || profile.photo_path || roleRow.photo_path;
       const photoUrl = photoPath ? await signPhotoUrl(photoPath) : null;
 
-      // University logo
       let logoUrl = null;
       const { data: logoSetting } = await supabase.from('university_settings').select('value').eq('key','logo_path').maybeSingle();
       if (logoSetting?.value && typeof logoSetting.value === 'string') logoUrl = brandingUrl(logoSetting.value);
 
       const logoHtml = logoUrl
-        ? `<img src="${logoUrl}?t=${Date.now()}" style="width:36px;height:36px;object-fit:contain;background:#fff;border-radius:6px;" crossorigin="anonymous" />`
+        ? `<img src="${logoUrl}?t=${Date.now()}" crossorigin="anonymous" style="width:36px;height:36px;object-fit:contain;background:#fff;border-radius:6px;" />`
         : `<div class="brand-logo" style="width:36px;height:36px;font-size:18px;">M</div>`;
 
       const photoHtml = photoUrl
-        ? `<img src="${photoUrl}" alt="Photo" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;" />`
+        ? `<img src="${photoUrl}" crossorigin="anonymous" style="width:100%;height:100%;object-fit:cover;" />`
         : `<div style="width:100%;height:100%;display:grid;place-items:center;color:var(--text-2);font-size:11px;text-align:center;padding:4px;">No photo</div>`;
 
       if (profile.role === 'student') {
-        // Compute academic progress using RPC
         const { data: progress } = await supabase.rpc('compute_student_academic_progress', {
           p_admission_date: roleRow.admission_date,
           p_degree_program: roleRow.degree_program || 'BS',
           p_start_semester: 1,
         });
-        const prog = progress?.[0] || { current_year: 1, current_semester: roleRow.current_semester ?? 1, graduation_year: null, expected_end_date: null };
+        const prog = progress?.[0] || { current_year: 1, current_semester: roleRow.current_semester ?? 1, graduation_year: null };
         const deptLabel = roleRow.department ? `${roleRow.department.code} — ${roleRow.department.name}` : '—';
 
         const qrPayload = [
-          'MCUT University',
-          'Student ID Card',
+          'MCUT University', 'Student ID Card',
           `Name: ${roleRow.first_name} ${roleRow.last_name}`,
           `Reg No: ${roleRow.registration_number}`,
           `Department: ${deptLabel}`,
           `Program: ${roleRow.degree_program || 'BS'}`,
           `Year: ${prog.current_year}`,
           `Semester: ${prog.current_semester}`,
-          `Admitted: ${roleRow.admission_date || 'N/A'}`,
-          `Expected Graduation: ${prog.graduation_year || 'N/A'}`,
           `ID: ${roleRow.id}`,
         ].join('\n');
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrPayload)}`;
@@ -235,7 +254,6 @@
                 <div class="id-row"><span>Dept</span><strong>${escapeHtml(deptLabel)}</strong></div>
                 <div class="id-row"><span>Program</span><strong>${escapeHtml(roleRow.degree_program || 'BS')}</strong></div>
                 <div class="id-row"><span>Year / Sem</span><strong>Year ${prog.current_year} · Sem ${prog.current_semester}</strong></div>
-                <div class="id-row"><span>Admitted</span><strong>${escapeHtml(roleRow.admission_date || '—')}</strong></div>
                 <div class="id-row"><span>Graduates</span><strong>${prog.graduation_year || '—'}</strong></div>
               </div>
               <img class="id-qr" src="${qrUrl}" crossorigin="anonymous" alt="QR" />
@@ -245,13 +263,11 @@
       } else if (profile.role === 'teacher') {
         const deptLabel = roleRow.department ? `${roleRow.department.code} — ${roleRow.department.name}` : '—';
         const qrPayload = [
-          'MCUT University',
-          'Faculty ID Card',
+          'MCUT University', 'Faculty ID Card',
           `Name: ${roleRow.first_name} ${roleRow.last_name}`,
           `Employee No: ${roleRow.employee_number}`,
           `Department: ${deptLabel}`,
           `Designation: ${roleRow.designation || 'N/A'}`,
-          `Status: ${roleRow.status}`,
           `ID: ${roleRow.id}`,
         ].join('\n');
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrPayload)}`;
@@ -278,48 +294,6 @@
             </div>
             <div class="id-card-footer">MCUT University — Faculty. Please return if found.</div>
           </div>`;
-      }
-
-      // Inject shared card CSS once
-      if (!document.getElementById('id-card-style')) {
-        const style = document.createElement('style');
-        style.id = 'id-card-style';
-        style.textContent = `
-          .id-card { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; max-width:520px; margin:0 auto; }
-          .id-card-header { background:linear-gradient(135deg,var(--navy-900),var(--navy-800)); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; }
-          .id-card-body { padding:16px; display:flex; gap:14px; align-items:center; }
-          .id-photo { width:84px; height:100px; border-radius:8px; background:var(--bg); display:grid; place-items:center; flex-shrink:0; overflow:hidden; border:1px solid var(--border); }
-          .id-info { flex:1; min-width:0; }
-          .id-name { font-weight:700; font-size:15px; margin-bottom:6px; }
-          .id-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; gap:6px; }
-          .id-row span { color:var(--text-2); flex-shrink:0; }
-          .id-row strong { text-align:right; }
-          .id-qr { width:100px; height:100px; flex-shrink:0; }
-          .id-card-footer { padding:8px 16px; font-size:10px; text-align:center; color:var(--text-2); border-top:1px solid var(--border); }
-        `;
-        document.head.appendChild(style);
-      }
-    }
-
-    /* ---------- Download card as PNG (uses html-to-image via CDN? No — use DOM canvas fallback) ----------
-       We use the browser's built-in SVG foreignObject serialization → canvas → PNG.
-       Works offline for simple cards; QR and photos must be CORS-friendly. */
-    async function downloadCardAsPng() {
-      const card = document.getElementById('id-card-export');
-      if (!card) return;
-      try {
-        // Use the lightweight dom-to-image-more library via dynamic import
-        const domtoimage = await import('https://cdn.jsdelivr.net/npm/dom-to-image-more@3.2.0/dist/dom-to-image-more.min.js')
-          .then(m => m.default || m);
-        const dataUrl = await domtoimage.toPng(card, { bgcolor: '#ffffff', scale: 2 });
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = `mcut-id-card-${Date.now()}.png`;
-        a.click();
-        toast('ID card downloaded', 'success');
-      } catch (err) {
-        console.error(err);
-        toast('PNG download failed — try Print / Save as PDF instead', 'error');
       }
     }
   </script>

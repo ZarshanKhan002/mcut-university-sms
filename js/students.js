@@ -1,5 +1,5 @@
 // ============================================================
-// MCUT University SMS — Students module (final)
+// MCUT University SMS — Students module (final + PNG/PDF export)
 // ============================================================
 
 import { supabase } from './supabase-client.js';
@@ -35,9 +35,7 @@ export async function renderStudentsPage(contentEl) {
       <div class="table-wrap">
         <table class="table">
           <thead>
-            <tr>
-              <th>Student</th><th>Reg #</th><th>Department</th><th>Program</th><th>Sem</th><th>Status</th><th>Login</th><th>Actions</th>
-            </tr>
+            <tr><th>Student</th><th>Reg #</th><th>Department</th><th>Program</th><th>Sem</th><th>Status</th><th>Login</th><th>Actions</th></tr>
           </thead>
           <tbody id="students-tbody"><tr><td colspan="8">Loading…</td></tr></tbody>
         </table>
@@ -57,11 +55,9 @@ async function renderList() {
   const deptFilter = document.getElementById('filter-dept')?.value || '';
   const statusFilter = document.getElementById('filter-status')?.value || '';
 
-  let query = supabase
-    .from('students')
+  let query = supabase.from('students')
     .select('*, department:departments!students_department_id_fkey(code, name)')
-    .order('created_at', { ascending: false })
-    .limit(200);
+    .order('created_at', { ascending: false }).limit(200);
 
   if (deptFilter) query = query.eq('department_id', deptFilter);
   if (statusFilter) query = query.eq('status', statusFilter);
@@ -69,16 +65,12 @@ async function renderList() {
 
   const { data, error } = await query;
   const tbody = document.getElementById('students-tbody');
-  if (error) {
-    tbody.innerHTML = `<tr><td colspan="8" class="error-text show">${escapeHtml(error.message)}</td></tr>`;
-    return;
-  }
+  if (error) { tbody.innerHTML = `<tr><td colspan="8" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
   if (!data || !data.length) {
     tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="icon">🎓</div><div>No students found.</div></div></td></tr>`;
     return;
   }
 
-  // Profiles for emails
   profileEmailById = {};
   const profileIds = data.map(s => s.profile_id).filter(Boolean);
   if (profileIds.length) {
@@ -86,13 +78,9 @@ async function renderList() {
     (profiles || []).forEach(p => { profileEmailById[p.id] = p; });
   }
 
-  // Photos
   const photoUrlById = {};
   await Promise.all(data.map(async s => {
-    if (s.photo_path) {
-      const url = await signPhotoUrl(s.photo_path);
-      if (url) photoUrlById[s.id] = url;
-    }
+    if (s.photo_path) { const url = await signPhotoUrl(s.photo_path); if (url) photoUrlById[s.id] = url; }
   }));
 
   tbody.innerHTML = data.map(s => {
@@ -102,12 +90,8 @@ async function renderList() {
       <tr>
         <td>
           <div style="display:flex;align-items:center;gap:10px;">
-            ${photo
-              ? `<img src="${photo}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" />`
-              : `<div style="width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;">👤</div>`}
-            <div>
-              <div style="font-weight:600;">${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</div>
-            </div>
+            ${photo ? `<img src="${photo}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" />` : `<div style="width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;">👤</div>`}
+            <div style="font-weight:600;">${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</div>
           </div>
         </td>
         <td><span class="badge badge-neutral">${escapeHtml(s.registration_number)}</span></td>
@@ -135,10 +119,7 @@ function badgeForStatus(status) {
 
 function handleClicks(e) {
   const btn = e.target.closest('button[data-action]');
-  if (!btn) {
-    if (e.target.id === 'btn-add') openForm();
-    return;
-  }
+  if (!btn) { if (e.target.id === 'btn-add') openForm(); return; }
   const { action, id } = btn.dataset;
   if (action === 'edit') editStudent(id);
   if (action === 'delete') deleteStudent(id);
@@ -147,9 +128,7 @@ function handleClicks(e) {
   if (action === 'create-login') openCreateLogin(id);
 }
 
-/* ============================================================
-   Add / Edit Student Form (with degree program + batch year)
-   ============================================================ */
+/* ---------------- Add / Edit Student Form ---------------- */
 function openForm(student = null) {
   const isEdit = !!student;
   const hasLogin = !!student?.profile_id;
@@ -230,9 +209,7 @@ function openForm(student = null) {
   });
 }
 
-/* ============================================================
-   Create Login (RPC — bypasses email rate limit)
-   ============================================================ */
+/* ---------------- Create Login (RPC, no email limit) ---------------- */
 async function openCreateLogin(studentId) {
   const { data: student, error } = await supabase.from('students').select('*').eq('id', studentId).single();
   if (error) { toast(error.message, 'error'); return; }
@@ -240,9 +217,7 @@ async function openCreateLogin(studentId) {
   openModal(`
     <div class="modal-header"><h3>Create Login — ${escapeHtml(student.first_name)} ${escapeHtml(student.last_name)}</h3></div>
     <div class="modal-body">
-      <div style="font-size:13px;color:var(--text-2);margin-bottom:14px;">
-        Set the email and password this student will use to sign in.
-      </div>
+      <div style="font-size:13px;color:var(--text-2);margin-bottom:14px;">Set the email and password this student will use to sign in.</div>
       <form id="login-form">
         <div class="form-grid">
           <div class="field full"><label class="label">Login Email *</label>
@@ -296,9 +271,7 @@ function deleteStudent(id) {
   });
 }
 
-/* ============================================================
-   Photo upload (admin → student)
-   ============================================================ */
+/* ---------------- Photo upload ---------------- */
 async function openStudentPhotoUpload(studentId) {
   const { data: student, error } = await supabase.from('students').select('*').eq('id', studentId).single();
   if (error) { toast(error.message, 'error'); return; }
@@ -306,7 +279,7 @@ async function openStudentPhotoUpload(studentId) {
   openModal(`
     <div class="modal-header"><h3>Upload Photo — ${escapeHtml(student.first_name)} ${escapeHtml(student.last_name)}</h3></div>
     <div class="modal-body">
-      <div style="font-size:13px;color:var(--text-2);margin-bottom:14px;">JPG or PNG, max 2 MB.</div>
+      <div style="font-size:13px;color:var(--text-2);margin-bottom:14px;">JPG, PNG, or WebP — max 2 MB.</div>
       <input type="file" id="student-photo-file" accept="image/png,image/jpeg,image/webp" />
     </div>
     <div class="modal-footer">
@@ -329,7 +302,6 @@ async function openStudentPhotoUpload(studentId) {
         if (upErr) throw upErr;
         const { error: updErr } = await supabase.from('students').update({ photo_path: path }).eq('id', studentId);
         if (updErr) throw updErr;
-        // Also update profiles.photo_path if profile exists
         if (student.profile_id) {
           await supabase.from('profiles').update({ photo_path: path }).eq('id', student.profile_id);
         }
@@ -341,9 +313,7 @@ async function openStudentPhotoUpload(studentId) {
   });
 }
 
-/* ============================================================
-   ID Card (with logo, photo, QR with details, Print + Download PNG)
-   ============================================================ */
+/* ---------------- ID Card with PNG + PDF export ---------------- */
 async function openIdCard(id) {
   const { data: s, error } = await supabase
     .from('students')
@@ -353,7 +323,6 @@ async function openIdCard(id) {
 
   const deptLabel = s.department ? `${s.department.code} — ${s.department.name}` : '—';
 
-  // Auto progress
   let prog = { current_year: 1, current_semester: s.current_semester ?? 1, graduation_year: null };
   try {
     const { data: p } = await supabase.rpc('compute_student_academic_progress', {
@@ -364,12 +333,10 @@ async function openIdCard(id) {
     if (p && p[0]) prog = p[0];
   } catch (e) { /* ignore */ }
 
-  // Logo
   let logoUrl = null;
   const { data: logoSetting } = await supabase.from('university_settings').select('value').eq('key','logo_path').maybeSingle();
   if (logoSetting?.value && typeof logoSetting.value === 'string') logoUrl = brandingUrl(logoSetting.value);
 
-  // Photo
   let photoUrl = null;
   if (s.photo_path) photoUrl = await signPhotoUrl(s.photo_path);
 
@@ -421,40 +388,52 @@ async function openIdCard(id) {
         </div>
         <div class="id-card-footer">If found, please return to MCUT University Administration.</div>
       </div>
-      <style>
-        .id-card { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; max-width:540px; margin:0 auto; }
-        .id-card-header { background:linear-gradient(135deg,var(--navy-900),var(--navy-800)); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; }
-        .id-card-body { padding:16px; display:flex; gap:14px; align-items:center; }
-        .id-photo { width:84px; height:100px; border-radius:8px; background:var(--bg); display:grid; place-items:center; flex-shrink:0; overflow:hidden; border:1px solid var(--border); }
-        .id-info { flex:1; min-width:0; }
-        .id-name { font-weight:700; font-size:15px; margin-bottom:6px; }
-        .id-row { display:flex; justify-content:space-between; font-size:12px; padding:3px 0; gap:6px; }
-        .id-row span { color:var(--text-2); flex-shrink:0; }
-        .id-row strong { text-align:right; }
-        .id-qr { width:100px; height:100px; flex-shrink:0; }
-        .id-card-footer { padding:8px 16px; font-size:10px; text-align:center; color:var(--text-2); border-top:1px solid var(--border); }
-      </style>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" data-close>Close</button>
-      <button class="btn btn-ghost" id="download-id">Download PNG</button>
+      <button class="btn btn-ghost" id="download-png">Download PNG</button>
+      <button class="btn btn-ghost" id="download-pdf">Download PDF</button>
       <button class="btn btn-primary" id="print-id">Print</button>
     </div>`, (wrap) => {
     wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
     wrap.querySelector('#print-id').addEventListener('click', () => window.print());
-    wrap.querySelector('#download-id').addEventListener('click', async () => {
+
+    wrap.querySelector('#download-png').addEventListener('click', async () => {
+      const card = wrap.querySelector('#id-card-export');
+      if (!card) return;
+      if (typeof html2canvas !== 'function') { toast('PNG library not loaded — reload the page', 'error'); return; }
       try {
-        const domtoimage = await import('https://cdn.jsdelivr.net/npm/dom-to-image-more@3.2.0/dist/dom-to-image-more.min.js')
-          .then(m => m.default || m);
-        const dataUrl = await domtoimage.toPng(wrap.querySelector('#id-card-export'), { bgcolor: '#ffffff', scale: 2 });
+        const canvas = await html2canvas(card, { backgroundColor: '#ffffff', scale: 2, useCORS: true, allowTaint: false, logging: false });
+        const url = canvas.toDataURL('image/png');
         const a = document.createElement('a');
-        a.href = dataUrl;
+        a.href = url;
         a.download = `mcut-id-card-${Date.now()}.png`;
         a.click();
-        toast('ID card downloaded', 'success');
+        toast('ID card PNG downloaded', 'success');
       } catch (err) {
         console.error(err);
-        toast('PNG download failed — use Print instead', 'error');
+        toast('PNG download failed — use Print', 'error');
+      }
+    });
+
+    wrap.querySelector('#download-pdf').addEventListener('click', async () => {
+      const card = wrap.querySelector('#id-card-export');
+      if (!card) return;
+      if (typeof html2canvas !== 'function' || !window.jspdf) { toast('PDF library not loaded — reload the page', 'error'); return; }
+      try {
+        const canvas = await html2canvas(card, { backgroundColor: '#ffffff', scale: 2, useCORS: true, allowTaint: false, logging: false });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = pdf.internal.pageSize.getWidth();
+        const imgW = 100;
+        const imgH = (canvas.height / canvas.width) * imgW;
+        pdf.addImage(imgData, 'PNG', (pageW - imgW) / 2, 20, imgW, imgH);
+        pdf.save(`mcut-id-card-${Date.now()}.pdf`);
+        toast('ID card PDF downloaded', 'success');
+      } catch (err) {
+        console.error(err);
+        toast('PDF download failed — use Print', 'error');
       }
     });
   });

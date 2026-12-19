@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Teacher Dashboard — MCUT University SMS</title>
   <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div id="app-shell"></div>
@@ -14,18 +15,19 @@
     import { renderShell } from '../js/layout.js';
     import { loadTeacherDashboard } from '../js/dashboard.js';
     import { escapeHtml } from '../js/common.js';
+    import { icon } from '../js/icons.js';
 
     (async () => {
       const profile = await requireAuth(['teacher']);
       if (!profile) return;
-      renderShell(profile, 'Teacher Dashboard');
+      renderShell(profile, 'Dashboard');
 
       const data = await loadTeacherDashboard(profile);
       const content = document.getElementById('content');
 
       if (!data.teacher) {
         content.innerHTML = `<div class="card"><div class="card-title">Welcome</div>
-          <p style="color:var(--text-2);">Your teacher record is not linked to your login. Please contact the administrator.</p></div>`;
+          <p style="color:var(--text-2);">Your teacher record is not linked yet. Contact admin.</p></div>`;
         return;
       }
 
@@ -33,33 +35,86 @@
       const totalStudents = data.offerings.reduce((s, o) => s + (o.student_count || 0), 0);
 
       content.innerHTML = `
-        <div class="stat-grid">
-          <div class="stat-card"><div class="stat-label">Employee #</div><div class="stat-value" style="font-size:18px;">${escapeHtml(t.employee_number)}</div><div class="stat-hint">${escapeHtml(t.designation || '')}</div></div>
-          <div class="stat-card"><div class="stat-label">My Offerings</div><div class="stat-value">${data.offerings.length}</div><div class="stat-hint">Assigned courses</div></div>
-          <div class="stat-card"><div class="stat-label">Total Students</div><div class="stat-value">${totalStudents}</div><div class="stat-hint">Across all offerings</div></div>
-        </div>
+        <div class="dash-wrap">
+          <div class="dash-hero">
+            <div>
+              <div class="eyebrow">Faculty Portal</div>
+              <h2>Welcome back, ${escapeHtml(t.first_name)} ${escapeHtml(t.last_name)}</h2>
+              <button class="hero-cta" onclick="location.href='attendance.html'">Take Attendance</button>
+            </div>
+            <svg class="hero-illustration" viewBox="0 0 180 120" fill="none">
+              <rect x="20" y="40" width="60" height="80" rx="6" fill="#FFFFFF" fill-opacity=".9"/>
+              <rect x="100" y="20" width="60" height="100" rx="6" fill="#FFFFFF" fill-opacity=".8"/>
+              <circle cx="50" cy="30" r="14" fill="#F2C38F"/>
+              <circle cx="130" cy="50" r="12" fill="#57B89A"/>
+            </svg>
+          </div>
 
-        <div class="card">
-          <div class="card-title">My Assigned Offerings</div>
-          ${data.offerings.length ? `
-            <div class="table-wrap"><table class="table">
-              <thead><tr><th>Course</th><th>Term</th><th>Section</th><th>Students</th><th>Quick Actions</th></tr></thead>
-              <tbody>
-                ${data.offerings.map(o => `
-                  <tr>
-                    <td><span class="badge badge-neutral">${escapeHtml(o.course?.code || '')}</span> ${escapeHtml(o.course?.title || '')}</td>
-                    <td>${o.term ? `${o.term.academic_year} Sem ${o.term.semester}` : '—'}</td>
-                    <td>${escapeHtml(o.section)}</td>
-                    <td>${o.student_count}</td>
-                    <td>
-                      <a class="btn btn-ghost btn-sm" href="attendance.html">Attendance</a>
-                      <a class="btn btn-ghost btn-sm" href="examinations.html">Exams</a>
-                      <a class="btn btn-ghost btn-sm" href="results.html">Results</a>
-                    </td>
-                  </tr>`).join('')}
-              </tbody>
-            </table></div>` : `<div class="empty-state">You have no assigned course offerings yet.</div>`}
-        </div>`;
+          <div class="dash-stats">
+            <div class="dash-stat">
+              <div class="stat-top">
+                <div class="stat-icon" style="background:#D89B6A;">${icon('profile', 20)}</div>
+                <span class="trend">ID</span>
+              </div>
+              <div class="stat-label">Employee #</div>
+              <div class="stat-value" style="font-size:20px;">${escapeHtml(t.employee_number)}</div>
+            </div>
+            <div class="dash-stat">
+              <div class="stat-top">
+                <div class="stat-icon" style="background:#3F7A5C;">${icon('courses', 20)}</div>
+                <span class="trend">Courses</span>
+              </div>
+              <div class="stat-label">My Offerings</div>
+              <div class="stat-value">${data.offerings.length}</div>
+            </div>
+            <div class="dash-stat">
+              <div class="stat-top">
+                <div class="stat-icon" style="background:#57B89A;">${icon('students', 20)}</div>
+                <span class="trend">Enrolled</span>
+              </div>
+              <div class="stat-label">Total Students</div>
+              <div class="stat-value">${totalStudents}</div>
+            </div>
+            <div class="dash-stat">
+              <div class="stat-top">
+                <div class="stat-icon" style="background:#1F2A24;">${icon('exams', 20)}</div>
+                <span class="trend">Exams</span>
+              </div>
+              <div class="stat-label">Exams Scheduled</div>
+              <div class="stat-value">—</div>
+            </div>
+          </div>
+
+          <div class="dash-table">
+            <div class="dt-head">
+              <h3>My Assigned Offerings</h3>
+              <span class="dt-pill">${data.offerings.length} active</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Course</th><th>Term</th><th>Section</th><th>Students</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  ${data.offerings.length ? data.offerings.map(o => `
+                    <tr>
+                      <td><strong>${escapeHtml(o.course?.code || '')}</strong> — ${escapeHtml(o.course?.title || '')}</td>
+                      <td>${o.term ? `${o.term.academic_year} · Sem ${o.term.semester}` : '—'}</td>
+                      <td>${escapeHtml(o.section)}</td>
+                      <td>${o.student_count}</td>
+                      <td>
+                        <a class="btn btn-ghost btn-sm" href="attendance.html">Attendance</a>
+                        <a class="btn btn-ghost btn-sm" href="examinations.html">Exams</a>
+                        <a class="btn btn-ghost btn-sm" href="results.html">Results</a>
+                      </td>
+                    </tr>`).join('') :
+                    `<tr><td colspan="5"><div class="empty-state">No offerings assigned yet.</div></td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
     })();
   </script>
 </body>
