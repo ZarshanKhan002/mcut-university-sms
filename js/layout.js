@@ -1,25 +1,25 @@
 import { supabase } from './supabase-client.js';
-import { signOut, dashboardPathForRole } from './auth.js';
+import { signOut, dashboardPathForRole, appRoot } from './auth.js';
 import { icon } from './icons.js';
 import { initGlobalSearch } from './search.js';
 
 const NAV_ITEMS = [
-  { key: 'dashboard',     label: 'Dashboard',      icon: 'dashboard',     href: null,                  roles: ['admin','teacher','student'] },
-  { key: 'students',      label: 'Students',       icon: 'students',      href: 'students.html',       roles: ['admin'] },
-  { key: 'teachers',      label: 'Teachers',       icon: 'teachers',      href: 'teachers.html',       roles: ['admin'] },
-  { key: 'departments',   label: 'Departments',    icon: 'departments',   href: 'departments.html',    roles: ['admin'] },
-  { key: 'terms',         label: 'Academic Terms', icon: 'terms',         href: 'academic-terms.html', roles: ['admin'] },
-  { key: 'courses',       label: 'Courses',        icon: 'courses',       href: 'courses.html',        roles: ['admin','teacher'] },
-  { key: 'enrollments',   label: 'Enrollments',    icon: 'enrollments',   href: 'enrollments.html',    roles: ['admin','teacher'] },
-  { key: 'attendance',    label: 'Attendance',     icon: 'attendance',    href: 'attendance.html',     roles: ['admin','teacher'] },
-  { key: 'exams',         label: 'Examinations',   icon: 'exams',         href: 'examinations.html',   roles: ['admin','teacher'] },
-  { key: 'results',       label: 'Results',        icon: 'results',       href: 'results.html',        roles: ['admin','teacher','student'] },
-  { key: 'fees',          label: 'Fees',           icon: 'fees',          href: 'fees.html',           roles: ['admin','student'] },
-  { key: 'reports',       label: 'Reports',        icon: 'reports',       href: 'reports.html',        roles: ['admin','teacher'] },
-  { key: 'notifications', label: 'Notifications',  icon: 'notifications', href: 'notifications.html',  roles: ['admin','teacher','student'] },
-  { key: 'activity',      label: 'Activity Logs',  icon: 'activity',      href: 'activity-logs.html',  roles: ['admin'] },
-  { key: 'profile',       label: 'My Profile',     icon: 'profile',       href: 'profile.html',        roles: ['admin','teacher','student'] },
-  { key: 'settings',      label: 'Settings',       icon: 'settings',      href: 'settings.html',       roles: ['admin'] },
+  { key: 'dashboard',     label: 'Dashboard',      icon: 'dashboard',    href: null,                  roles: ['admin','teacher','student'] },
+  { key: 'students',      label: 'Students',       icon: 'students',     href: 'students.html',       roles: ['admin'] },
+  { key: 'teachers',      label: 'Teachers',       icon: 'teachers',     href: 'teachers.html',       roles: ['admin'] },
+  { key: 'departments',   label: 'Departments',    icon: 'departments',  href: 'departments.html',    roles: ['admin'] },
+  { key: 'terms',         label: 'Academic Terms', icon: 'terms',        href: 'academic-terms.html', roles: ['admin'] },
+  { key: 'courses',       label: 'Courses',        icon: 'courses',      href: 'courses.html',        roles: ['admin','teacher'] },
+  { key: 'enrollments',   label: 'Enrollments',    icon: 'enrollments',  href: 'enrollments.html',    roles: ['admin','teacher'] },
+  { key: 'attendance',    label: 'Attendance',     icon: 'attendance',   href: 'attendance.html',     roles: ['admin','teacher'] },
+  { key: 'exams',         label: 'Examinations',   icon: 'exams',        href: 'examinations.html',   roles: ['admin','teacher'] },
+  { key: 'results',       label: 'Results',        icon: 'results',      href: 'results.html',        roles: ['admin','teacher','student'] },
+  { key: 'fees',          label: 'Fees',           icon: 'fees',         href: 'fees.html',           roles: ['admin','student'] },
+  { key: 'reports',       label: 'Reports',        icon: 'reports',      href: 'reports.html',        roles: ['admin','teacher'] },
+  { key: 'notifications', label: 'Notifications',  icon: 'notifications',href: 'notifications.html',  roles: ['admin','teacher','student'] },
+  { key: 'activity',      label: 'Activity Logs',  icon: 'activity',     href: 'activity-logs.html',  roles: ['admin'] },
+  { key: 'profile',       label: 'My Profile',     icon: 'profile',      href: 'profile.html',        roles: ['admin','teacher','student'] },
+  { key: 'settings',      label: 'Settings',       icon: 'settings',     href: 'settings.html',       roles: ['admin'] },
 ];
 
 const PAGE_KEY_FROM_FILE = (filename) => {
@@ -40,7 +40,12 @@ export function renderShell(profile, pageTitle) {
 
   const currentFile = window.location.pathname.split('/').pop();
   const activeKey = PAGE_KEY_FROM_FILE(currentFile);
-  const dashboardHref = dashboardPathForRole(profile.role).replace('pages/', '');
+  const dashboardFile = profile.role === 'admin'
+    ? 'admin-dashboard.html'
+    : profile.role === 'teacher'
+      ? 'teacher-dashboard.html'
+      : 'student-dashboard.html';
+  const dashboardHref = dashboardFile;
 
   const visibleItems = NAV_ITEMS
     .filter(item => item.roles.includes(profile.role))
@@ -118,7 +123,7 @@ export function renderShell(profile, pageTitle) {
     sidebar.classList.remove('open'); backdrop.classList.remove('open');
   }));
 
-  // Profile dropdown toggle
+  // Profile dropdown
   const menu = document.getElementById('profile-menu');
   const dropdown = document.getElementById('profile-dropdown');
   menu?.addEventListener('click', (e) => {
@@ -129,14 +134,16 @@ export function renderShell(profile, pageTitle) {
     if (dropdown) dropdown.style.display = 'none';
   });
 
+  // LOGOUT — absolute path based on app root
   document.getElementById('logout-btn')?.addEventListener('click', async (e) => {
     e.preventDefault();
-    try { await signOut(); } catch (err) { console.error(err); }
-    history.replaceState(null, '', '../login.html');
-    window.location.href = '../login.html';
+    try { await signOut(); } catch (err) { console.error('Logout error:', err); }
+    const loginUrl = appRoot() + 'login.html';
+    history.replaceState(null, '', loginUrl);
+    window.location.href = loginUrl;
   });
 
-  // Global search — real data + sidebar filter
+  // Global search
   initGlobalSearch(profile);
   document.getElementById('global-search')?.addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase();
@@ -146,18 +153,14 @@ export function renderShell(profile, pageTitle) {
     });
   });
 
-  // Theme toggle (light / dark)
+  // Theme toggle
   document.querySelector('.theme-toggle')?.addEventListener('click', () => {
     document.body.classList.toggle('dark-mode');
-    const isDark = document.body.classList.contains('dark-mode');
-    localStorage.setItem('mcut-theme', isDark ? 'dark' : 'light');
+    localStorage.setItem('mcut-theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
   });
-  // Restore theme
-  if (localStorage.getItem('mcut-theme') === 'dark') {
-    document.body.classList.add('dark-mode');
-  }
+  if (localStorage.getItem('mcut-theme') === 'dark') document.body.classList.add('dark-mode');
 
-  // Unread notifications
+  // Notifications badge
   supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('is_read', false).then(({ count }) => {
     if (count && count > 0) {
       const bell = document.getElementById('notif-bell');
@@ -176,7 +179,6 @@ export function renderShell(profile, pageTitle) {
     }
   }).catch(() => {});
 
-  // Load profile photo
   loadUserPhoto(profile).then(url => {
     if (!url) return;
     const slot = document.getElementById('avatar-slot');
