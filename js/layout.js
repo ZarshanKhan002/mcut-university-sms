@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { key: 'students',      label: 'Students',       icon: 'students',     href: 'students.html',       roles: ['admin'] },
   { key: 'teachers',      label: 'Teachers',       icon: 'teachers',     href: 'teachers.html',       roles: ['admin'] },
   { key: 'departments',   label: 'Departments',    icon: 'departments',  href: 'departments.html',    roles: ['admin'] },
+  { key: 'batches', label: 'Batches', icon: 'students', href: 'batches.html', roles: ['admin'] },
   { key: 'terms',         label: 'Academic Terms', icon: 'terms',        href: 'academic-terms.html', roles: ['admin'] },
   { key: 'courses',       label: 'Courses',        icon: 'courses',      href: 'courses.html',        roles: ['admin','teacher'] },
   { key: 'enrollments',   label: 'Enrollments',    icon: 'enrollments',  href: 'enrollments.html',    roles: ['admin','teacher'] },

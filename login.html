@@ -8,41 +8,36 @@
   <style>
     /* ============================================================
        Landing page — 5-diamond fan → brand diamond
-       Brand colors: sage / terra / cream (MCUT brand)
+       Fully responsive · SVG connectors · reference-matching brand
        ============================================================ */
-    body { background: #FAF8F4; }
+    body { background: #FAF8F4; overflow-x: hidden; }
 
     .landing-wrap {
       min-height: 100vh;
       display: grid;
       grid-template-columns: 1fr 1fr;
       padding: 40px;
-      gap: 40px;
+      gap: 20px;
       align-items: center;
-      position: relative;
       max-width: 1400px;
       margin: 0 auto;
     }
 
-    /* ---------- Left: 5-diamond fan ---------- */
-    .diamond-fan {
-      position: relative;
-      height: 620px;
-      max-width: 520px;
-      margin: 0 auto;
-      width: 100%;
-    }
-    .diamond-fan > svg.connectors {
+    /* ---------- Left: fan of 5 tiles ---------- */
+    .fan-wrap { position: relative; width: 100%; height: 620px; display: flex; align-items: center; justify-content: center; }
+    .fan-canvas { position: relative; width: 560px; height: 620px; flex-shrink: 0; }
+    .fan-canvas > svg.connectors {
       position: absolute;
       inset: 0;
       width: 100%; height: 100%;
       pointer-events: none;
       z-index: 1;
     }
+
     .module-tile {
       position: absolute;
-      width: 190px;
-      height: 190px;
+      width: 180px;
+      height: 180px;
       transform: rotate(45deg);
       border-radius: 22px;
       display: grid;
@@ -56,100 +51,68 @@
       z-index: 2;
     }
     .module-tile:hover {
-      transform: rotate(45deg) scale(1.06);
-      box-shadow: 0 20px 44px rgba(31,42,36,.22);
+      transform: rotate(45deg) scale(1.07);
+      box-shadow: 0 22px 48px rgba(31,42,36,.25);
     }
     .module-tile > .tile-inner {
       transform: rotate(-45deg);
       text-align: center;
-      padding: 12px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
     }
-    .module-tile .tile-icon {
-      width: 44px; height: 44px;
-      display: grid; place-items: center;
-    }
-    .module-tile .tile-icon svg { width: 44px; height: 44px; }
+    .module-tile .tile-icon { width: 42px; height: 42px; display: grid; place-items: center; }
+    .module-tile .tile-icon svg { width: 42px; height: 42px; }
     .module-tile .tile-label {
       font-family: var(--font-display);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      line-height: 1.25;
+      line-height: 1.2;
       text-align: center;
-      color: #fff;
     }
-    .module-tile .tile-hint {
-      font-size: 10px;
-      opacity: .85;
-      font-weight: 500;
-      color: #fff;
-    }
+    .module-tile .tile-hint { font-size: 10px; opacity: .85; font-weight: 500; }
 
-    /* Tile positions — fan out toward brand diamond (right) */
-    .tile-admin   { top: 10px;  left: 46%;  background: linear-gradient(135deg, #2B3F5C, #14213D); }
-    .tile-teacher { top: 95px;  left: 16%;  background: linear-gradient(135deg, #F2B866, #D89B6A); }
-    .tile-student { top: 220px; left: 0%;   background: linear-gradient(135deg, #57B89A, #3F7A5C); }
-    .tile-result  { top: 355px; left: 16%;  background: linear-gradient(135deg, #8B7DE0, #5A4FCF); }
-    .tile-portal  { top: 440px; left: 46%;  background: linear-gradient(135deg, #57B89A, #2E5F47); }
+    /* Exact positions — non-overlapping fan */
+    .tile-admin   { top: 20px;  left: 190px; background: linear-gradient(135deg, #2B3F5C, #14213D); }
+    .tile-teacher { top: 130px; left: 50px;  background: linear-gradient(135deg, #F2B866, #D89B6A); }
+    .tile-student { top: 250px; left: 10px;  background: linear-gradient(135deg, #57B89A, #3F7A5C); }
+    .tile-result  { top: 370px; left: 50px;  background: linear-gradient(135deg, #8B7DE0, #5A4FCF); }
+    .tile-portal  { top: 480px; left: 190px; background: linear-gradient(135deg, #57B89A, #2E5F47); }
 
     /* ---------- Right: brand diamond ---------- */
     .brand-diamond {
       position: relative;
-      width: 420px;
-      height: 420px;
+      width: 440px;
+      height: 440px;
       margin: 0 auto;
       transform: rotate(45deg);
-      border-radius: 30px;
+      border-radius: 32px;
       background: #fff;
       box-shadow: 0 24px 70px rgba(31,42,36,.16);
       border: 10px solid #fff;
       display: grid;
       place-items: center;
-      animation: floatCard 6s ease-in-out infinite;
-    }
-    @keyframes floatCard {
-      0%, 100% { transform: rotate(45deg) translateY(0); }
-      50%      { transform: rotate(45deg) translateY(-8px); }
     }
     .brand-diamond > .brand-inner {
       transform: rotate(-45deg);
       text-align: center;
-      padding: 24px 30px;
+      padding: 28px 34px;
       width: 100%;
     }
-    /* Top chevron (green, like reference) */
-    .brand-inner .brand-chevron-top {
-      width: 76%;
-      height: 26px;
-      display: block;
-      margin: 0 auto 4px;
-    }
-    /* Bottom chevron */
-    .brand-inner .brand-chevron-bot {
-      width: 76%;
-      height: 26px;
-      display: block;
-      margin: 4px auto 0;
-    }
-    /* Cap icon + wordmark row */
+    .brand-inner .brand-chevron-top { width: 72%; height: 24px; display: block; margin: 0 auto 4px; }
+    .brand-inner .brand-chevron-bot { width: 72%; height: 24px; display: block; margin: 4px auto 0; }
     .brand-inner .brand-logo-row {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      margin: 8px 0;
+      margin: 10px 0 6px;
     }
-    .brand-inner .brand-cap {
-      width: 56px;
-      height: 56px;
-      display: grid;
-      place-items: center;
-      color: var(--sage);
-    }
-    .brand-inner .brand-cap svg { width: 56px; height: 56px; }
+    .brand-inner .brand-cap { width: 58px; height: 58px; display: grid; place-items: center; color: var(--sage); }
+    .brand-inner .brand-cap svg { width: 58px; height: 58px; }
+    .brand-inner .brand-cap img { width: 58px; height: 58px; object-fit: contain; }
     .brand-inner .brand-word {
       font-family: var(--font-display);
       font-size: 42px;
@@ -160,14 +123,18 @@
       display: flex;
       align-items: baseline;
     }
-    .brand-inner .brand-word .word-main { color: #2B3F5C; }
-    .brand-inner .brand-word .word-sub  { color: var(--sage); font-size: 22px; font-weight: 800; margin-left: 2px; letter-spacing: 0; }
+    .brand-inner .brand-word .word-sub {
+      color: var(--sage);
+      font-size: 24px;
+      font-weight: 800;
+      margin-left: 2px;
+    }
     .brand-inner .brand-sublabel {
       font-family: var(--font-display);
       font-size: 12px;
       font-weight: 700;
       color: #2B3F5C;
-      margin-top: 6px;
+      margin-top: 8px;
       letter-spacing: 0.02em;
     }
     .brand-inner .brand-caption {
@@ -176,131 +143,126 @@
       margin-top: 4px;
       letter-spacing: 0.04em;
     }
-    /* Uploaded logo (when admin sets one) — replaces the cap icon */
-    .brand-inner .brand-cap img {
-      width: 56px; height: 56px;
-      object-fit: contain;
-    }
 
-    /* ---------- Responsive: tablet ---------- */
+    /* ---------- Tablet (≤ 1024px) ---------- */
     @media (max-width: 1024px) {
-      .landing-wrap { grid-template-columns: 1fr; padding: 20px; gap: 16px; }
-      .brand-diamond { width: 260px; height: 260px; order: -1; border-width: 6px; }
+      .landing-wrap { grid-template-columns: 1fr; padding: 20px; gap: 10px; }
+      .brand-diamond { width: 280px; height: 280px; order: -1; border-width: 8px; border-radius: 24px; }
       .brand-inner .brand-word { font-size: 28px; }
-      .brand-inner .brand-word .word-sub { font-size: 15px; }
-      .brand-inner .brand-cap, .brand-inner .brand-cap svg, .brand-inner .brand-cap img { width: 36px; height: 36px; }
+      .brand-inner .brand-word .word-sub { font-size: 16px; }
+      .brand-inner .brand-cap, .brand-inner .brand-cap svg, .brand-inner .brand-cap img { width: 40px; height: 40px; }
       .brand-inner .brand-sublabel { font-size: 10px; }
-      .brand-inner .brand-chevron-top, .brand-inner .brand-chevron-bot { height: 18px; }
-      .diamond-fan { height: 460px; max-width: 380px; }
-      .module-tile { width: 140px; height: 140px; border-width: 4px; border-radius: 16px; }
-      .module-tile .tile-icon, .module-tile .tile-icon svg { width: 30px; height: 30px; }
+      .brand-inner .brand-chevron-top, .brand-inner .brand-chevron-bot { height: 16px; }
+      .fan-wrap { height: 560px; }
+      .fan-canvas { width: 480px; height: 540px; }
+      .module-tile { width: 145px; height: 145px; border-width: 5px; border-radius: 18px; }
+      .module-tile .tile-icon, .module-tile .tile-icon svg { width: 32px; height: 32px; }
       .module-tile .tile-label { font-size: 11px; }
       .module-tile .tile-hint { font-size: 9px; }
-      .tile-admin   { top: 16px;  left: 46%; }
-      .tile-teacher { top: 76px;  left: 12%; }
-      .tile-student { top: 168px; left: 0%; }
-      .tile-result  { top: 260px; left: 12%; }
-      .tile-portal  { top: 320px; left: 46%; }
+      .tile-admin   { top: 16px;  left: 165px; }
+      .tile-teacher { top: 110px; left: 40px;  }
+      .tile-student { top: 205px; left: 5px;   }
+      .tile-result  { top: 300px; left: 40px;  }
+      .tile-portal  { top: 395px; left: 165px; }
     }
 
-    /* ---------- Responsive: phone ---------- */
+    /* ---------- Phone (≤ 640px) ---------- */
     @media (max-width: 640px) {
-      .landing-wrap { padding: 10px; gap: 8px; }
-      .brand-diamond { width: 190px; height: 190px; border-width: 5px; border-radius: 22px; }
-      .brand-inner { padding: 8px 6px; }
+      .landing-wrap { padding: 10px; gap: 4px; }
+      .brand-diamond { width: 200px; height: 200px; border-width: 6px; border-radius: 22px; }
+      .brand-inner { padding: 12px 10px; }
       .brand-inner .brand-word { font-size: 20px; }
       .brand-inner .brand-word .word-sub { font-size: 11px; }
       .brand-inner .brand-cap, .brand-inner .brand-cap svg, .brand-inner .brand-cap img { width: 26px; height: 26px; }
-      .brand-inner .brand-sublabel { font-size: 8px; margin-top: 3px; }
+      .brand-inner .brand-sublabel { font-size: 8px; margin-top: 4px; }
       .brand-inner .brand-caption { display: none; }
-      .brand-inner .brand-chevron-top, .brand-inner .brand-chevron-bot { height: 12px; width: 60%; }
+      .brand-inner .brand-chevron-top, .brand-inner .brand-chevron-bot { height: 10px; width: 60%; }
 
-      .diamond-fan { height: 420px; max-width: 340px; }
-      .module-tile { width: 118px; height: 118px; border-width: 4px; border-radius: 14px; }
-      .module-tile .tile-icon, .module-tile .tile-icon svg { width: 24px; height: 24px; }
-      .module-tile .tile-label { font-size: 10px; line-height: 1.15; }
+      /* On phone: 2×3 grid of tiles — clean, no overlap */
+      .fan-wrap { height: auto; padding: 6px 0 20px; }
+      .fan-canvas { width: 100%; height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 14px 20px; }
+      .fan-canvas > svg.connectors { display: none; }
+      .module-tile {
+        position: relative;
+        top: auto; left: auto;
+        width: 130px; height: 130px;
+        border-width: 4px; border-radius: 16px;
+        margin: 0 auto;
+      }
+      .module-tile .tile-icon, .module-tile .tile-icon svg { width: 26px; height: 26px; }
+      .module-tile .tile-label { font-size: 10.5px; line-height: 1.15; }
       .module-tile .tile-hint { display: none; }
+      .tile-portal { grid-column: 1 / -1; }  /* Center the last tile */
+    }
 
-      /* Re-arrange tiles vertically in a zig-zag on phone */
-      .tile-admin   { top: 0px;    left: 42%; }
-      .tile-teacher { top: 62px;   left: 8%; }
-      .tile-student { top: 148px;  left: 42%; }
-      .tile-result  { top: 210px;  left: 8%; }
-      .tile-portal  { top: 296px;  left: 42%; }
+    /* ---------- Very small phones (≤ 380px) ---------- */
+    @media (max-width: 380px) {
+      .brand-diamond { width: 170px; height: 170px; }
+      .brand-inner .brand-word { font-size: 18px; }
+      .module-tile { width: 112px; height: 112px; }
     }
 
     /* Login modal overrides */
     .login-modal .modal-body { padding: 24px 26px; }
     .login-modal .login-form { padding: 0; box-shadow: none; max-width: none; }
-    .login-modal .login-form h2 { font-size: 20px; }
   </style>
 </head>
 <body>
   <div class="landing-wrap">
-    <div class="diamond-fan" id="diamond-fan">
-      <svg class="connectors" viewBox="0 0 520 620" preserveAspectRatio="none">
-        <!-- Lines from each tile's right edge to a common hub near the brand diamond -->
-        <line x1="270" y1="105" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
-        <line x1="185" y1="190" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
-        <line x1="95"  y1="280" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
-        <line x1="185" y1="380" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
-        <line x1="270" y1="465" x2="470" y2="310" stroke="#9AA39C" stroke-width="2" stroke-dasharray="5 5" opacity="0.65"/>
-        <!-- Hub circle -->
-        <circle cx="470" cy="310" r="10" fill="#9AA39C" opacity="0.8"/>
-      </svg>
+    <div class="fan-wrap">
+      <div class="fan-canvas">
+        <svg class="connectors" viewBox="0 0 560 620" preserveAspectRatio="none" aria-hidden="true">
+          <!-- Each tile connects to the hub dot at (540, 305) -->
+          <line x1="280" y1="110" x2="540" y2="305" stroke="#A8B0A8" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.7"/>
+          <line x1="140" y1="215" x2="540" y2="305" stroke="#A8B0A8" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.7"/>
+          <line x1="100" y1="335" x2="540" y2="305" stroke="#A8B0A8" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.7"/>
+          <line x1="140" y1="455" x2="540" y2="305" stroke="#A8B0A8" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.7"/>
+          <line x1="280" y1="565" x2="540" y2="305" stroke="#A8B0A8" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.7"/>
+          <circle cx="540" cy="305" r="7" fill="#A8B0A8"/>
+        </svg>
 
-      <div class="module-tile tile-admin" data-module="admin">
-        <div class="tile-inner">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5.5 4 10 9 11 5-1 9-5.5 9-11V7Z"/><path d="M9 12l2 2 4-4"/></svg>
+        <div class="module-tile tile-admin" data-module="admin">
+          <div class="tile-inner">
+            <div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v6c0 5.5 4 10 9 11 5-1 9-5.5 9-11V7Z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="tile-label">Admin<br>Login</div>
+            <div class="tile-hint">Full control</div>
           </div>
-          <div class="tile-label">Admin<br>Login</div>
-          <div class="tile-hint">Full control</div>
         </div>
-      </div>
 
-      <div class="module-tile tile-teacher" data-module="teacher">
-        <div class="tile-inner">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+        <div class="module-tile tile-teacher" data-module="teacher">
+          <div class="tile-inner">
+            <div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div>
+            <div class="tile-label">Teacher<br>Login</div>
+            <div class="tile-hint">Faculty portal</div>
           </div>
-          <div class="tile-label">Teacher<br>Login</div>
-          <div class="tile-hint">Faculty portal</div>
         </div>
-      </div>
 
-      <div class="module-tile tile-student" data-module="student">
-        <div class="tile-inner">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <div class="module-tile tile-student" data-module="student">
+          <div class="tile-inner">
+            <div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+            <div class="tile-label">Student<br>Login</div>
+            <div class="tile-hint">My dashboard</div>
           </div>
-          <div class="tile-label">Student<br>Login</div>
-          <div class="tile-hint">My dashboard</div>
         </div>
-      </div>
 
-      <div class="module-tile tile-result" data-module="result">
-        <div class="tile-inner">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M17 4H7v5a5 5 0 0 0 10 0V4Z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg>
+        <div class="module-tile tile-result" data-module="result">
+          <div class="tile-inner">
+            <div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M17 4H7v5a5 5 0 0 0 10 0V4Z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/></svg></div>
+            <div class="tile-label">Check<br>Results</div>
+            <div class="tile-hint">By Reg No</div>
           </div>
-          <div class="tile-label">Check<br>Results</div>
-          <div class="tile-hint">By Reg No</div>
         </div>
-      </div>
 
-      <div class="module-tile tile-portal" data-module="portal">
-        <div class="tile-inner">
-          <div class="tile-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+        <div class="module-tile tile-portal" data-module="portal">
+          <div class="tile-inner">
+            <div class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></div>
+            <div class="tile-label">Academic<br>Portal</div>
+            <div class="tile-hint">Catalog</div>
           </div>
-          <div class="tile-label">Academic<br>Portal</div>
-          <div class="tile-hint">Catalog</div>
         </div>
       </div>
     </div>
 
-    <!-- Brand diamond — reference style: chevron top + cap + wordmark + sublabel + chevron bottom -->
     <div class="brand-diamond">
       <div class="brand-inner">
         <svg class="brand-chevron-top" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">
@@ -309,7 +271,6 @@
 
         <div class="brand-logo-row">
           <div class="brand-cap" id="brand-cap-slot">
-            <!-- Default: graduation cap icon (green) -->
             <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 20 24 10l20 10-20 10L4 20Z"/>
               <path d="M12 24v10c6 4 18 4 24 0V24"/>
@@ -317,7 +278,7 @@
             </svg>
           </div>
           <div class="brand-word">
-            <span class="word-main" id="brand-word-main">MCUT</span><span class="word-sub" id="brand-word-sub">EDU</span>
+            <span id="brand-word-main">MCUT</span><span class="word-sub" id="brand-word-sub">EDU</span>
           </div>
         </div>
 
@@ -332,28 +293,22 @@
   </div>
 
   <div id="toast-container"></div>
-
   <script type="module">
     import { signIn, getCurrentProfile, dashboardPathForRole, sendPasswordReset } from './js/auth.js';
     import { supabase } from './js/supabase-client.js';
     import { openModal, closeModal, toast, escapeHtml } from './js/common.js';
 
-    /* --- Load university name + logo --- */
+    // Load university brand
     (async () => {
       const { data } = await supabase.from('university_settings').select('key, value').in('key', ['logo_path', 'university_name']);
       if (!data) return;
       const map = {}; data.forEach(r => { map[r.key] = r.value; });
-
       if (map.university_name) {
         const name = String(map.university_name).trim();
-        // Split "MCUT University" → main="MCUT", sub="University"
         const parts = name.split(/\s+/);
-        const main = parts[0] || 'MCUT';
-        const sub  = parts.slice(1).join(' ') || 'EDU';
-        document.getElementById('brand-word-main').textContent = main.toUpperCase();
-        document.getElementById('brand-word-sub').textContent = sub.toUpperCase();
+        document.getElementById('brand-word-main').textContent = (parts[0] || 'MCUT').toUpperCase();
+        document.getElementById('brand-word-sub').textContent = (parts.slice(1).join(' ') || 'EDU').toUpperCase();
       }
-
       if (map.logo_path && typeof map.logo_path === 'string') {
         const { data: pub } = supabase.storage.from('branding').getPublicUrl(map.logo_path);
         if (pub?.publicUrl) {
@@ -362,56 +317,36 @@
       }
     })();
 
-    /* --- If logged in already, go straight to dashboard --- */
+    // Already logged in → dashboard
     (async () => {
       const profile = await getCurrentProfile();
       if (profile && profile.is_active) window.location.href = dashboardPathForRole(profile.role);
     })();
 
-    /* --- Tile click handlers --- */
-    document.getElementById('diamond-fan')?.addEventListener('click', (e) => {
+    document.querySelector('.fan-canvas')?.addEventListener('click', (e) => {
       const tile = e.target.closest('.module-tile');
       if (!tile) return;
       handleModuleClick(tile.dataset.module);
     });
 
     function handleModuleClick(module) {
-      if (module === 'admin' || module === 'teacher' || module === 'student') {
-        openLoginForm(module);
-      } else if (module === 'result') {
-        openResultLookup();
-      } else if (module === 'portal') {
-        openAcademicPortal();
-      }
+      if (module === 'admin' || module === 'teacher' || module === 'student') openLoginForm(module);
+      else if (module === 'result') openResultLookup();
+      else if (module === 'portal') openAcademicPortal();
     }
 
-    /* ---------- Login modal ---------- */
+    /* --- Login modal --- */
     function openLoginForm(role) {
       const roleTitles = { admin: 'Administrator', teacher: 'Teacher', student: 'Student' };
       const roleHints  = { admin: 'admin@mcut.edu.pk', teacher: 'teacher@mcut.edu.pk', student: 'student@mcut.edu.pk' };
-
       openModal(`
         <div class="modal-header"><h3>${roleTitles[role]} Login</h3></div>
         <div class="modal-body login-modal">
           <form id="login-form" class="login-form" novalidate>
             <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px;">Sign in to access the ${roleTitles[role]} dashboard.</p>
-            <div class="field">
-              <label class="label" for="email">Email address</label>
-              <input class="input" type="email" id="email" name="email" autocomplete="email" required placeholder="${roleHints[role]}" />
-              <div class="error-text" id="email-error">Enter a valid email address</div>
-            </div>
-            <div class="field">
-              <label class="label" for="password">Password</label>
-              <div class="password-wrap">
-                <input class="input" type="password" id="password" name="password" autocomplete="current-password" required />
-                <button type="button" class="password-toggle" id="toggle-password">Show</button>
-              </div>
-              <div class="error-text" id="password-error">Password is required</div>
-            </div>
-            <div class="form-row">
-              <label class="checkbox-label"><input type="checkbox" id="remember" /> Remember me</label>
-              <a href="#" id="forgot-link">Forgot password?</a>
-            </div>
+            <div class="field"><label class="label">Email</label><input class="input" type="email" id="email" required placeholder="${roleHints[role]}" /><div class="error-text" id="email-error">Enter a valid email</div></div>
+            <div class="field"><label class="label">Password</label><div class="password-wrap"><input class="input" type="password" id="password" required /><button type="button" class="password-toggle" id="toggle-password">Show</button></div><div class="error-text" id="password-error">Password is required</div></div>
+            <div class="form-row"><label class="checkbox-label"><input type="checkbox" /> Remember me</label><a href="#" id="forgot-link">Forgot password?</a></div>
             <button type="submit" class="btn btn-primary btn-block" id="login-btn">Sign in</button>
             <div class="error-text" id="form-error" style="margin-top:14px;text-align:center;"></div>
           </form>
@@ -431,18 +366,17 @@
           passwordInput.type = isPwd ? 'text' : 'password';
           toggleBtn.textContent = isPwd ? 'Hide' : 'Show';
         });
-
         forgotLink.addEventListener('click', async (e) => {
           e.preventDefault();
           const email = emailInput.value.trim();
-          if (!email) { showError('Enter your email first, then click "Forgot password".'); return; }
-          try { await sendPasswordReset(email); toast('Password reset email sent. Check your inbox.', 'success'); }
+          if (!email) { showError('Enter your email first.'); return; }
+          try { await sendPasswordReset(email); toast('Password reset email sent.', 'success'); }
           catch (err) { showError(err.message); }
         });
-
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
-          clearErrors();
+          wrap.querySelectorAll('.error-text').forEach(el => el.classList.remove('show'));
+          formError.textContent = '';
           const email = emailInput.value.trim();
           const password = passwordInput.value;
           let valid = true;
@@ -450,50 +384,39 @@
           if (!password) { wrap.querySelector('#password-error').classList.add('show'); valid = false; }
           if (!valid) return;
 
-          setLoading(true);
+          loginBtn.disabled = true;
+          loginBtn.innerHTML = '<span class="loader"></span> Signing in…';
           try {
             await signIn(email, password);
             const profile = await getCurrentProfile();
             if (!profile) throw new Error('Could not load profile');
-            if (!profile.is_active) throw new Error('Your account is disabled. Contact the administrator.');
+            if (!profile.is_active) throw new Error('Your account is disabled.');
             if (profile.role !== role) {
               const roleLabel = profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
-              throw new Error(`This login is for ${roleTitles[role]} only. You are registered as ${roleLabel}.`);
+              throw new Error(`This login is for ${roleTitles[role]} only. You are ${roleLabel}.`);
             }
             closeModal();
             window.location.href = dashboardPathForRole(profile.role);
           } catch (err) {
-            showError(translateAuthError(err.message));
-            setLoading(false);
+            formError.textContent = translateAuthError(err.message);
+            formError.classList.add('show');
+            loginBtn.disabled = false;
+            loginBtn.innerHTML = 'Sign in';
           }
         });
-
-        function setLoading(on) {
-          loginBtn.disabled = on;
-          loginBtn.innerHTML = on ? '<span class="loader"></span> Signing in…' : 'Sign in';
-        }
-        function clearErrors() {
-          wrap.querySelectorAll('.error-text').forEach(el => el.classList.remove('show'));
-          formError.textContent = '';
-        }
         function showError(msg) { formError.textContent = msg; formError.classList.add('show'); }
         setTimeout(() => emailInput.focus(), 100);
       });
     }
 
-    /* ---------- Check Results — REGISTRATION ONLY ---------- */
+    /* --- Check Results (reg only) --- */
     function openResultLookup() {
       openModal(`
         <div class="modal-header"><h3>Check Results</h3></div>
         <div class="modal-body">
-          <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px;">
-            Enter the student's registration number (e.g. MCUT-2026-000001) to see their published results.
-          </p>
+          <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px;">Enter the student's registration number (e.g. MCUT-2026-000001).</p>
           <form id="result-lookup-form">
-            <div class="field">
-              <label class="label">Registration Number *</label>
-              <input class="input" id="lookup-reg" placeholder="MCUT-2026-000001" required autocomplete="off" />
-            </div>
+            <div class="field"><label class="label">Registration Number *</label><input class="input" id="lookup-reg" placeholder="MCUT-2026-000001" required autocomplete="off" /></div>
             <button type="submit" class="btn btn-primary btn-block" id="lookup-btn">Look up</button>
             <div id="lookup-result" style="margin-top:16px;"></div>
           </form>
@@ -506,124 +429,63 @@
         const out = wrap.querySelector('#lookup-result');
         const input = wrap.querySelector('#lookup-reg');
         setTimeout(() => input.focus(), 100);
-
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const reg = input.value.trim().toUpperCase();
-          if (!reg) { out.innerHTML = `<div class="error-text show">Enter a registration number</div>`; return; }
-
+          if (!reg) return;
           out.innerHTML = 'Searching…';
           btn.disabled = true;
           btn.innerHTML = '<span class="loader"></span> Searching…';
-
           try {
             const { data, error } = await supabase.rpc('lookup_results_by_reg', { p_reg: reg });
             if (error) throw new Error(error.message);
             if (!data?.ok) throw new Error(data?.message || 'No results found');
-
             const st = data.student;
             const results = data.results || [];
-
             out.innerHTML = `
               <div style="background:var(--sage-soft);border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;">
                 <strong>${escapeHtml(st.first_name)} ${escapeHtml(st.last_name)}</strong><br>
-                <span style="color:var(--ink-soft);">Reg #: ${escapeHtml(st.registration_number)}</span>
-                ${st.degree_program ? ` · <span style="color:var(--ink-soft);">${escapeHtml(st.degree_program)}</span>` : ''}
+                <span style="color:var(--ink-soft);">Reg #: ${escapeHtml(st.registration_number)}${st.degree_program ? ` · ${escapeHtml(st.degree_program)}` : ''}</span>
               </div>
-              ${results.length ? `
-                <table class="table" style="font-size:12px;">
-                  <thead><tr><th>Course</th><th>Exam</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead>
-                  <tbody>
-                    ${results.map(r => `
-                      <tr>
-                        <td>${r.course_code ? `${escapeHtml(r.course_code)} — ${escapeHtml(r.course_title)}` : '—'}</td>
-                        <td>${escapeHtml(r.exam_title || '')}<br><span style="font-size:11px;color:var(--ink-soft);">${escapeHtml(r.exam_type || '')}</span></td>
-                        <td>${r.marks ?? '—'} / ${r.max_marks ?? '—'}</td>
-                        <td>${r.percentage ?? '—'}%</td>
-                        <td><span class="badge ${r.grade === 'A' ? 'badge-success' : r.grade === 'F' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(r.grade || '—')}</span></td>
-                      </tr>`).join('')}
-                  </tbody>
-                </table>` : `<div class="empty-state" style="padding:20px;">No published results yet.</div>`}`;
+              ${results.length ? `<table class="table" style="font-size:12px;"><thead><tr><th>Course</th><th>Exam</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead><tbody>${results.map(r => `<tr><td>${r.course_code ? `${escapeHtml(r.course_code)} — ${escapeHtml(r.course_title)}` : '—'}</td><td>${escapeHtml(r.exam_title || '')}</td><td>${r.marks ?? '—'} / ${r.max_marks ?? '—'}</td><td>${r.percentage ?? '—'}%</td><td><span class="badge ${r.grade === 'A' || r.grade === 'A-' ? 'badge-success' : r.grade === 'F' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(r.grade || '—')}</span></td></tr>`).join('')}</tbody></table>` : `<div class="empty-state" style="padding:20px;">No published results yet.</div>`}`;
           } catch (err) {
             out.innerHTML = `<div class="error-text show">${escapeHtml(err.message)}</div>`;
           } finally {
-            btn.disabled = false;
-            btn.innerHTML = 'Look up';
+            btn.disabled = false; btn.innerHTML = 'Look up';
           }
         });
       });
     }
 
-    /* ---------- Academic Portal — public catalog ---------- */
+    /* --- Academic Portal (public catalog) --- */
     async function openAcademicPortal() {
       openModal(`
-        <div class="modal-header"><h3>Academic Portal — Course Catalog</h3></div>
-        <div class="modal-body">
-          <div id="portal-body">Loading…</div>
-        </div>
+        <div class="modal-header"><h3>Academic Portal — Catalog</h3></div>
+        <div class="modal-body"><div id="portal-body">Loading…</div></div>
         <div class="modal-footer">
           <button class="btn btn-ghost" data-close>Close</button>
           <button class="btn btn-primary" id="portal-login">Login to enroll</button>
         </div>
       `, (wrap) => {
         wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
-        wrap.querySelector('#portal-login').addEventListener('click', () => {
-          closeModal();
-          openLoginForm('student');
-        });
+        wrap.querySelector('#portal-login').addEventListener('click', () => { closeModal(); openLoginForm('student'); });
         const body = wrap.querySelector('#portal-body');
-
         (async () => {
           try {
             const { data, error } = await supabase.rpc('public_academic_catalog');
             if (error) throw new Error(error.message);
             if (!data?.ok) throw new Error('Could not load catalog');
-
             const depts = data.departments || [];
             const courses = data.courses || [];
             const terms = data.terms || [];
-
             body.innerHTML = `
-              <div style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">
-                Browse the current academic catalog. Sign in for enrollment, attendance, results and more.
-              </div>
-              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Departments (${depts.length})</h4>
-              ${depts.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">${depts.map(d => `<span class="badge badge-neutral">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</span>`).join('')}</div>` : `<div class="empty-state" style="padding:12px;">No departments yet.</div>`}
-
-              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Academic Terms (${terms.length})</h4>
-              ${terms.length ? `
-                <div class="table-wrap" style="margin-bottom:16px;">
-                  <table class="table" style="font-size:12px;">
-                    <thead><tr><th>Program</th><th>Year</th><th>Sem</th><th>Status</th><th>Current</th></tr></thead>
-                    <tbody>
-                      ${terms.map(t => `
-                        <tr>
-                          <td>${escapeHtml(t.degree_program || 'BS')}</td>
-                          <td>${t.academic_year}</td>
-                          <td>Sem ${t.semester}</td>
-                          <td>${escapeHtml(t.status)}</td>
-                          <td>${t.is_current ? '<span class="badge badge-success">Yes</span>' : '—'}</td>
-                        </tr>`).join('')}
-                    </tbody>
-                  </table>
-                </div>` : `<div class="empty-state" style="padding:12px;">No terms yet.</div>`}
-
-              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0 8px;">Courses (${courses.length})</h4>
-              ${courses.length ? `
-                <div class="table-wrap">
-                  <table class="table" style="font-size:12px;">
-                    <thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Dept</th></tr></thead>
-                    <tbody>
-                      ${courses.map(c => `
-                        <tr>
-                          <td><span class="badge badge-neutral">${escapeHtml(c.code)}</span></td>
-                          <td>${escapeHtml(c.title)}</td>
-                          <td>${c.credit_hours}</td>
-                          <td>${escapeHtml(c.department_code || '—')}</td>
-                        </tr>`).join('')}
-                    </tbody>
-                  </table>
-                </div>` : `<div class="empty-state" style="padding:12px;">No courses yet.</div>`}`;
+              <div style="font-size:13px;color:var(--ink-soft);margin-bottom:14px;">Browse the academic catalog. Login for enrollment, attendance, results.</div>
+              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0;">Departments (${depts.length})</h4>
+              ${depts.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">${depts.map(d => `<span class="badge badge-neutral">${escapeHtml(d.code)} — ${escapeHtml(d.name)}</span>`).join('')}</div>` : `<div class="empty-state" style="padding:12px;">No departments yet.</div>`}
+              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0;">Academic Terms (${terms.length})</h4>
+              ${terms.length ? `<div class="table-wrap" style="margin-bottom:14px;"><table class="table" style="font-size:12px;"><thead><tr><th>Program</th><th>Year</th><th>Sem</th><th>Status</th><th>Current</th></tr></thead><tbody>${terms.map(t => `<tr><td>${escapeHtml(t.degree_program || 'BS')}</td><td>${t.academic_year}</td><td>Sem ${t.semester}</td><td>${escapeHtml(t.status)}</td><td>${t.is_current ? '<span class="badge badge-success">Yes</span>' : '—'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state" style="padding:12px;">No terms yet.</div>`}
+              <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:8px 0;">Courses (${courses.length})</h4>
+              ${courses.length ? `<div class="table-wrap"><table class="table" style="font-size:12px;"><thead><tr><th>Code</th><th>Title</th><th>Credits</th><th>Dept</th></tr></thead><tbody>${courses.map(c => `<tr><td><span class="badge badge-neutral">${escapeHtml(c.code)}</span></td><td>${escapeHtml(c.title)}</td><td>${c.credit_hours}</td><td>${escapeHtml(c.department_code || '—')}</td></tr>`).join('')}</tbody></table></div>` : `<div class="empty-state" style="padding:12px;">No courses yet.</div>`}`;
           } catch (err) {
             body.innerHTML = `<div class="error-text show">${escapeHtml(err.message)}</div>`;
           }
@@ -635,7 +497,7 @@
       const m = (msg || '').toLowerCase();
       if (m.includes('invalid login')) return 'Incorrect email or password.';
       if (m.includes('email not confirmed')) return 'Please confirm your email before signing in.';
-      if (m.includes('rate limit')) return 'Too many attempts. Please wait a moment.';
+      if (m.includes('rate limit')) return 'Too many attempts. Please wait.';
       if (m.includes('network')) return 'Network error. Check your connection.';
       if (m.includes('user not found')) return 'No account found for that email.';
       return msg || 'Sign-in failed. Please try again.';

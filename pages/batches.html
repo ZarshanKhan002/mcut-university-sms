@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batches — MCUT University SMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div id="app-shell"></div>
+  <div id="toast-container"></div>
+  <script type="module">
+    import { requireAuth } from '../js/auth.js';
+    import { renderShell } from '../js/layout.js';
+    import { supabase } from '../js/supabase-client.js';
+    import { escapeHtml } from '../js/common.js';
+
+    (async () => {
+      const profile = await requireAuth(['admin']);
+      if (!profile) return;
+      renderShell(profile, 'Batches');
+
+      const content = document.getElementById('content');
+      content.innerHTML = `<div class="card"><div class="card-title">Batch-wise Students</div><div id="batches-mount">Loading…</div></div>`;
+
+      const { data: batches, error } = await supabase.rpc('students_by_batch');
+      if (error) { document.getElementById('batches-mount').innerHTML = `<div class="error-text show">${escapeHtml(error.message)}</div>`; return; }
+
+      const mount = document.getElementById('batches-mount');
+      if (!batches || !batches.length) {
+        mount.innerHTML = `<div class="empty-state">No batches yet. Add students with admission date to auto-generate batches.</div>`;
+        return;
+      }
+
+      mount.innerHTML = batches.map(b => `
+        <div style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong>${escapeHtml(b.batch_code)} <span class="badge badge-neutral">${escapeHtml(b.degree_program)}</span></strong>
+            <span class="badge badge-success">${b.count} students</span>
+          </div>
+          <div class="dash-bar"><span style="width:${Math.min(100, b.count*10)}%"></span></div>
+        </div>`).join('');
+    })();
+  </script>
+</body>
+</html>

@@ -15,6 +15,7 @@
     import { requireAuth } from '../js/auth.js';
     import { renderShell } from '../js/layout.js';
     import { loadStudentDashboard } from '../js/dashboard.js';
+    import { loadAcademicCalendar, renderCalendarHtml } from '../js/calendar.js';
     import { escapeHtml, formatDate } from '../js/common.js';
     import { supabase } from '../js/supabase-client.js';
     import { icon } from '../js/icons.js';
@@ -59,34 +60,22 @@
 
           <div class="dash-stats">
             <div class="dash-stat">
-              <div class="stat-top">
-                <div class="stat-icon" style="background:#D89B6A;">${icon('profile', 20)}</div>
-                <span class="trend">Reg #</span>
-              </div>
+              <div class="stat-top"><div class="stat-icon" style="background:#D89B6A;">${icon('profile', 20)}</div><span class="trend">Reg #</span></div>
               <div class="stat-label">Registration</div>
               <div class="stat-value" style="font-size:16px;">${escapeHtml(s.registration_number)}</div>
             </div>
             <div class="dash-stat">
-              <div class="stat-top">
-                <div class="stat-icon" style="background:#3F7A5C;">${icon('clock', 20)}</div>
-                <span class="trend">Attendance</span>
-              </div>
+              <div class="stat-top"><div class="stat-icon" style="background:#3F7A5C;">${icon('clock', 20)}</div><span class="trend">Attendance</span></div>
               <div class="stat-label">Attendance Rate</div>
               <div class="stat-value">${att.attendance_pct}%</div>
             </div>
             <div class="dash-stat">
-              <div class="stat-top">
-                <div class="stat-icon" style="background:#57B89A;">${icon('wallet', 20)}</div>
-                <span class="trend">Fees</span>
-              </div>
+              <div class="stat-top"><div class="stat-icon" style="background:#57B89A;">${icon('wallet', 20)}</div><span class="trend">Fees</span></div>
               <div class="stat-label">Fee Balance</div>
               <div class="stat-value" style="color:${fees.balance > 0 ? 'var(--danger)' : 'var(--success)'};">Rs ${fees.balance.toLocaleString()}</div>
             </div>
             <div class="dash-stat">
-              <div class="stat-top">
-                <div class="stat-icon" style="background:#1F2A24;">${icon('graduation', 20)}</div>
-                <span class="trend">Progress</span>
-              </div>
+              <div class="stat-top"><div class="stat-icon" style="background:#1F2A24;">${icon('graduation', 20)}</div><span class="trend">Progress</span></div>
               <div class="stat-label">Current Year / Sem</div>
               <div class="stat-value">Year ${prog.current_year} · Sem ${prog.current_semester}</div>
             </div>
@@ -126,11 +115,13 @@
             </div>
           </div>
 
-          <div class="dash-table">
-            <div class="dt-head">
-              <h3>Latest Published Results</h3>
-              <span class="dt-pill">${data.results.length} results</span>
-            </div>
+          <div class="dash-cols" style="margin-top:20px;">
+            <div class="dash-card"><h3>Academic Calendar</h3><div id="calendar-mount">Loading…</div></div>
+            <div class="dash-card dash-panel"><h3>My CGPA</h3><div id="cgpa-mount">Loading…</div></div>
+          </div>
+
+          <div class="dash-table" style="margin-top:20px;">
+            <div class="dt-head"><h3>Latest Published Results</h3><span class="dt-pill">${data.results.length} results</span></div>
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Course</th><th>Exam</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead>
@@ -138,7 +129,7 @@
                   ${data.results.length ? data.results.map(r => `
                     <tr>
                       <td>${r.examination?.offering?.course ? `${escapeHtml(r.examination.offering.course.code)} — ${escapeHtml(r.examination.offering.course.title)}` : '—'}</td>
-                      <td>${escapeHtml(r.examination?.title || '')}<div style="font-size:11px;color:var(--text-2);">${escapeHtml(r.examination?.exam_type || '')}</div></td>
+                      <td>${escapeHtml(r.examination?.title || '')}<div style="font-size:11px;color:var(--ink-soft);">${escapeHtml(r.examination?.exam_type || '')}</div></td>
                       <td>${r.marks ?? '—'} / ${r.examination?.max_marks ?? '—'}</td>
                       <td>${r.percentage ?? '—'}%</td>
                       <td><span class="status-chip">${escapeHtml(r.grade || '—')}</span></td>
@@ -150,6 +141,30 @@
           </div>
         </div>
       `;
+
+      // Academic Calendar
+      const cal = await loadAcademicCalendar();
+      document.getElementById('calendar-mount').innerHTML = renderCalendarHtml(cal);
+
+      // CGPA
+      const { data: cgpa } = await supabase.rpc('compute_student_cgpa', { p_student_id: s.id });
+      const cgpaMount = document.getElementById('cgpa-mount');
+      if (cgpa) {
+        cgpaMount.innerHTML = `
+          <div style="text-align:center;padding:12px 0;">
+            <div style="font-size:40px;font-weight:800;font-family:var(--font-display);color:var(--sage);">${cgpa.cgpa?.toFixed(2) || '0.00'}</div>
+            <div style="font-size:12px;color:var(--ink-soft);">Cumulative GPA</div>
+            <div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${cgpa.total_credits} credit hours completed</div>
+          </div>
+          ${(cgpa.semesters || []).map(sem => `
+            <div class="dash-progress-row">
+              <div class="lbl"><span>${sem.academic_year} · Sem ${sem.semester}</span><strong>${sem.gpa}</strong></div>
+              <div class="dash-bar"><span style="width:${(sem.gpa/4)*100}%"></span></div>
+            </div>`).join('')}
+        `;
+      } else {
+        cgpaMount.innerHTML = `<div class="empty-state" style="padding:12px;">No published results yet.</div>`;
+      }
     })();
   </script>
 </body>

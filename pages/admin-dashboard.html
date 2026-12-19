@@ -14,6 +14,8 @@
     import { requireAuth } from '../js/auth.js';
     import { renderShell } from '../js/layout.js';
     import { loadAdminStats, loadAdminDashboardExtras } from '../js/dashboard.js';
+    import { loadAcademicCalendar, renderCalendarHtml } from '../js/calendar.js';
+    import { supabase } from '../js/supabase-client.js';
     import { escapeHtml } from '../js/common.js';
     import { icon } from '../js/icons.js';
 
@@ -53,7 +55,12 @@
             <div class="dash-card dash-panel"><h3>Department-wise Students</h3><div id="deptProgress"></div></div>
           </div>
 
-          <div class="dash-table">
+          <div class="dash-cols" style="margin-top:20px;">
+            <div class="dash-card"><h3>Academic Calendar</h3><div id="calendar-mount">Loading…</div></div>
+            <div class="dash-card dash-panel"><h3>Batch-wise Students</h3><div id="batch-mount">Loading…</div></div>
+          </div>
+
+          <div class="dash-table" style="margin-top:20px;">
             <div class="dt-head"><h3>Recent Student Registrations</h3><span class="dt-pill">${new Date().getFullYear()}</span></div>
             <div class="table-wrap">
               <table>
@@ -104,6 +111,7 @@
         }).join('');
       }
 
+      // Chart
       const months = Object.keys(extras.byMonth).sort();
       const presentData = months.map(m => extras.byMonth[m].present);
       const absentData  = months.map(m => extras.byMonth[m].absent);
@@ -117,6 +125,24 @@
         ]},
         options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } },
       });
+
+      // Academic Calendar
+      const calendar = await loadAcademicCalendar();
+      document.getElementById('calendar-mount').innerHTML = renderCalendarHtml(calendar);
+
+      // Batch-wise students
+      const { data: batches } = await supabase.rpc('students_by_batch');
+      const batchMount = document.getElementById('batch-mount');
+      if (batches && batches.length) {
+        const maxCount = Math.max(...batches.map(b => b.count));
+        batchMount.innerHTML = batches.map(b => `
+          <div class="dash-progress-row">
+            <div class="lbl"><span>${escapeHtml(b.batch_code)}</span><strong>${b.count}</strong></div>
+            <div class="dash-bar"><span style="width:${(b.count/maxCount*100).toFixed(0)}%"></span></div>
+          </div>`).join('');
+      } else {
+        batchMount.innerHTML = `<div class="empty-state" style="padding:16px;">No batches yet.</div>`;
+      }
     })();
   </script>
 </body>

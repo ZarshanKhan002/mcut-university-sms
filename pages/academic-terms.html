@@ -17,9 +17,9 @@
     import { escapeHtml, toast, openModal, closeModal, confirmDialog, formatDate } from '../js/common.js';
 
     const DEGREE_PROGRAMS = [
-      { code: 'BS', label: 'BS (4-year)', semesters: 8 },
-      { code: 'MS', label: 'MS (2-year)', semesters: 4 },
-      { code: 'PhD', label: 'PhD', semesters: 6 },
+      { code: 'BS',  label: 'BS (4-year)',  semesters: 8 },
+      { code: 'MS',  label: 'MS (2-year)',  semesters: 4 },
+      { code: 'PhD', label: 'PhD',          semesters: 6 },
     ];
 
     (async () => {
@@ -35,16 +35,16 @@
         <div class="toolbar">
           <button class="btn btn-primary" id="btn-add">+ Add Term</button>
           <div class="toolbar-spacer"></div>
-          <span style="font-size:12px;color:var(--text-2);">BS = 8 semesters · MS = 4 · PhD = 6</span>
+          <span style="font-size:12px;color:var(--ink-soft);">BS = 8 semesters · MS = 4 · PhD = 6</span>
         </div>
         <div class="card">
           <div class="table-wrap">
             <table class="table">
               <thead><tr>
-                <th>Program</th><th>Academic Year</th><th>Semester</th>
-                <th>Start</th><th>End</th><th>Status</th><th>Current</th><th>Actions</th>
+                <th>Program</th><th>Year</th><th>Sem</th><th>Session</th>
+                <th>Duration</th><th>Start → End</th><th>Exams</th><th>Status</th><th>Current</th><th>Actions</th>
               </tr></thead>
-              <tbody id="tbody"><tr><td colspan="8">Loading…</td></tr></tbody>
+              <tbody id="tbody"><tr><td colspan="10">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>`;
@@ -55,9 +55,9 @@
         .order('semester', { ascending: false });
 
       const tbody = document.getElementById('tbody');
-      if (error) { tbody.innerHTML = `<tr><td colspan="8" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
+      if (error) { tbody.innerHTML = `<tr><td colspan="10" class="error-text show">${escapeHtml(error.message)}</td></tr>`; return; }
       if (!data.length) {
-        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="icon">📅</div><div>No academic terms yet.</div></div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="icon">📅</div><div>No academic terms yet.</div></div></td></tr>`;
         return;
       }
 
@@ -66,8 +66,10 @@
           <td><span class="badge badge-neutral">${escapeHtml(t.degree_program || 'BS')}</span></td>
           <td>${t.academic_year}</td>
           <td>Sem ${t.semester}</td>
-          <td>${formatDate(t.start_date)}</td>
-          <td>${formatDate(t.end_date)}</td>
+          <td>${escapeHtml(t.session_name || '—')}</td>
+          <td>${t.duration_weeks ?? 16} wks</td>
+          <td>${formatDate(t.start_date)} → ${formatDate(t.end_date)}</td>
+          <td>${t.exam_start_date ? `${formatDate(t.exam_start_date)} → ${formatDate(t.exam_end_date)}` : '—'}</td>
           <td><span class="badge ${t.status === 'active' ? 'badge-success' : t.status === 'closed' ? 'badge-neutral' : 'badge-warning'}">${escapeHtml(t.status)}</span></td>
           <td>${t.is_current ? '<span class="badge badge-success">Current</span>' : '—'}</td>
           <td>
@@ -122,10 +124,18 @@
                 </select>
               </div>
               <div class="field">
+                <label class="label">Session Name</label>
+                <input class="input" name="session_name" value="${escapeHtml(term?.session_name || '')}" placeholder="Fall 2026 / Spring 2026" />
+              </div>
+              <div class="field">
                 <label class="label">Status</label>
                 <select class="select" name="status">
                   ${['planned','active','closed'].map(s => `<option value="${s}" ${term?.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                 </select>
+              </div>
+              <div class="field">
+                <label class="label">Duration (weeks)</label>
+                <input class="input" type="number" name="duration_weeks" min="8" max="24" value="${term?.duration_weeks || 16}" />
               </div>
               <div class="field">
                 <label class="label">Start Date *</label>
@@ -134,6 +144,14 @@
               <div class="field">
                 <label class="label">End Date *</label>
                 <input class="input" type="date" name="end_date" required value="${term?.end_date || ''}" />
+              </div>
+              <div class="field">
+                <label class="label">Exam Start</label>
+                <input class="input" type="date" name="exam_start_date" value="${term?.exam_start_date || ''}" />
+              </div>
+              <div class="field">
+                <label class="label">Exam End</label>
+                <input class="input" type="date" name="exam_end_date" value="${term?.exam_end_date || ''}" />
               </div>
               <div class="field full">
                 <label class="checkbox-label">
@@ -150,7 +168,6 @@
         </div>`, (wrap) => {
         wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
 
-        // Dynamically rebuild semester options when degree program changes
         const progSel = wrap.querySelector('#degree_program');
         const semSel  = wrap.querySelector('#semester');
         progSel.addEventListener('change', () => {
@@ -167,20 +184,21 @@
             degree_program: fd.get('degree_program'),
             academic_year: parseInt(fd.get('academic_year'), 10),
             semester: parseInt(fd.get('semester'), 10),
+            session_name: (fd.get('session_name') || '').toString().trim() || null,
+            duration_weeks: parseInt(fd.get('duration_weeks'), 10) || 16,
             status: fd.get('status'),
             start_date: fd.get('start_date'),
             end_date: fd.get('end_date'),
+            exam_start_date: fd.get('exam_start_date') || null,
+            exam_end_date: fd.get('exam_end_date') || null,
             is_current: fd.get('is_current') === 'on',
           };
           if (!payload.start_date || !payload.end_date) { toast('Start and End dates required', 'error'); return; }
           if (new Date(payload.end_date) <= new Date(payload.start_date)) { toast('End date must be after start date', 'error'); return; }
 
-          let res;
-          if (isEdit) {
-            res = await supabase.from('academic_terms').update(payload).eq('id', term.id);
-          } else {
-            res = await supabase.from('academic_terms').insert(payload);
-          }
+          const res = isEdit
+            ? await supabase.from('academic_terms').update(payload).eq('id', term.id)
+            : await supabase.from('academic_terms').insert(payload);
           if (res.error) { toast(res.error.message, 'error'); return; }
           closeModal();
           toast(isEdit ? 'Term updated' : 'Term created', 'success');
