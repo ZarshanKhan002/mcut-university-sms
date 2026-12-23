@@ -27,14 +27,17 @@
 
       const data = await loadStudentDashboard(profile);
       const content = document.getElementById('content');
+
       if (!data.student) {
         content.innerHTML = `<div class="card"><div class="card-title">Welcome</div><p style="color:var(--text-2);">Your student record is not linked yet. Contact admin.</p></div>`;
         return;
       }
+
       const s = data.student;
       const att = data.attendance;
       const fees = data.fees;
 
+      // Auto academic progress
       const { data: progress } = await supabase.rpc('compute_student_academic_progress', {
         p_admission_date: s.admission_date,
         p_degree_program: s.degree_program || 'BS',
@@ -46,7 +49,7 @@
         <div class="dash-wrap">
           <div class="dash-hero">
             <div>
-              <div class="eyebrow">${escapeHtml(s.degree_program || 'BS')} Program · Batch ${s.batch_year || '—'}</div>
+              <div class="eyebrow">${escapeHtml(s.degree_program || 'BS')} Program · Batch ${escapeHtml(s.batch_code || s.batch_year || '—')}</div>
               <h2>Welcome, ${escapeHtml(s.first_name)} ${escapeHtml(s.last_name)}</h2>
               <button class="hero-cta" onclick="location.href='profile.html'">View My ID Card</button>
             </div>
@@ -57,6 +60,8 @@
               <circle cx="40" cy="25" r="12" fill="#F2C38F"/>
             </svg>
           </div>
+
+          <div id="exam-alert-banner" style="display:none;margin-bottom:20px;"></div>
 
           <div class="dash-stats">
             <div class="dash-stat">
@@ -116,12 +121,21 @@
           </div>
 
           <div class="dash-cols" style="margin-top:20px;">
-            <div class="dash-card"><h3>Academic Calendar</h3><div id="calendar-mount">Loading…</div></div>
-            <div class="dash-card dash-panel"><h3>My CGPA</h3><div id="cgpa-mount">Loading…</div></div>
+            <div class="dash-card">
+              <h3>Academic Calendar</h3>
+              <div id="calendar-mount">Loading…</div>
+            </div>
+            <div class="dash-card dash-panel">
+              <h3>My CGPA</h3>
+              <div id="cgpa-mount">Loading…</div>
+            </div>
           </div>
 
           <div class="dash-table" style="margin-top:20px;">
-            <div class="dt-head"><h3>Latest Published Results</h3><span class="dt-pill">${data.results.length} results</span></div>
+            <div class="dt-head">
+              <h3>Latest Published Results</h3>
+              <span class="dt-pill">${data.results.length} results</span>
+            </div>
             <div class="table-wrap">
               <table>
                 <thead><tr><th>Course</th><th>Exam</th><th>Marks</th><th>%</th><th>Grade</th></tr></thead>
@@ -142,28 +156,83 @@
         </div>
       `;
 
-      // Academic Calendar
+      // 1) Academic Calendar
       const cal = await loadAcademicCalendar();
       document.getElementById('calendar-mount').innerHTML = renderCalendarHtml(cal);
 
-      // CGPA
-      const { data: cgpa } = await supabase.rpc('compute_student_cgpa', { p_student_id: s.id });
+      // 2) CGPA
+      const { data: cgpa } = await supabase.rpc('result_cgpa', { p_student_id: s.id });
       const cgpaMount = document.getElementById('cgpa-mount');
-      if (cgpa) {
+      if (cgpa && cgpa.total_credits > 0) {
         cgpaMount.innerHTML = `
           <div style="text-align:center;padding:12px 0;">
-            <div style="font-size:40px;font-weight:800;font-family:var(--font-display);color:var(--sage);">${cgpa.cgpa?.toFixed(2) || '0.00'}</div>
+            <div style="font-size:40px;font-weight:800;font-family:var(--font-display);color:var(--sage);">${(cgpa.cgpa || 0).toFixed(2)}</div>
             <div style="font-size:12px;color:var(--ink-soft);">Cumulative GPA</div>
             <div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">${cgpa.total_credits} credit hours completed</div>
           </div>
           ${(cgpa.semesters || []).map(sem => `
             <div class="dash-progress-row">
-              <div class="lbl"><span>${sem.academic_year} · Sem ${sem.semester}</span><strong>${sem.gpa}</strong></div>
-              <div class="dash-bar"><span style="width:${(sem.gpa/4)*100}%"></span></div>
+              <div class="lbl">
+                <span>${sem.academic_year} · Sem ${sem.semester}</span>
+                <strong>${(sem.gpa || 0).toFixed(2)}</strong>
+              </div>
+              <div class="dash-bar"><span style="width:${Math.min(100, ((sem.gpa || 0) / 4) * 100)}%"></span></div>
             </div>`).join('')}
         `;
       } else {
-        cgpaMount.innerHTML = `<div class="empty-state" style="padding:12px;">No published results yet.</div>`;
+        cgpaMount.innerHTML = `<div class="empty-state" style="padding:12px;">No published results yet. CGPA will appear once exams are graded.</div>`;
+      }
+
+      // 3) Exam alert banner — upcoming exams within 14 days
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const twoWeeks = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+        // Get offerings the student is enrolled in
+        const { data: myEnrolls } = await supabase
+          .from('enrollments')
+          .select('offering_id')
+          .eq('student_id', s.id)
+          .eq('status', 'enrolled');
+
+        const offeringIds = (myEnrolls || []).map(e => e.offering_id).filter(Boolean);
+
+        let relevantExams = [];
+        if (offeringIds.length) {
+          const { data: exams } = await supabase
+            .from('examinations')
+            .select('id, title, exam_type, exam_date, offering:course_offerings!examinations_offering_id_fkey(course:courses(code, title))')
+            .gte('exam_date', today)
+            .lte('exam_date', twoWeeks)
+            .eq('status', 'published')
+            .in('offering_id', offeringIds);
+          relevantExams = exams || [];
+        }
+
+        if (relevantExams.length) {
+          const banner = document.getElementById('exam-alert-banner');
+          banner.style.display = 'block';
+          banner.innerHTML = `
+            <div style="background:linear-gradient(135deg,var(--terra),#F2C38F);border-radius:16px;padding:16px 20px;color:#fff;box-shadow:0 12px 30px rgba(216,155,106,.35);">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.9;margin-bottom:8px;">⚠️ Upcoming Exams</div>
+              ${relevantExams.map(ex => {
+                const days = Math.max(0, Math.ceil((new Date(ex.exam_date) - new Date()) / (1000*60*60*24)));
+                return `
+                  <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:6px;align-items:center;">
+                    <div>
+                      <strong>${escapeHtml(ex.exam_type)}</strong> — ${escapeHtml(ex.title)}
+                      <br><span style="font-size:11px;opacity:.9;">${ex.offering?.course ? `${escapeHtml(ex.offering.course.code)} — ${escapeHtml(ex.offering.course.title)}` : ''}</span>
+                    </div>
+                    <div style="text-align:right;flex-shrink:0;">
+                      <div style="font-weight:700;">${formatDate(ex.exam_date)}</div>
+                      <div style="font-size:11px;opacity:.9;">in ${days} day${days === 1 ? '' : 's'}</div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>`;
+        }
+      } catch (err) {
+        console.error('Exam alert banner error:', err);
       }
     })();
   </script>

@@ -12,13 +12,13 @@
   <script type="module">
     import { requireAuth } from '../js/auth.js';
     import { renderShell } from '../js/layout.js';
-    import { renderExamsPage } from '../js/examinations.js';
+    import { renderResultsPage } from '../js/results.js';
 
     (async () => {
       const profile = await requireAuth(['admin','teacher']);
       if (!profile) return;
-      renderShell(profile, 'Examinations');
-      await renderExamsPage(document.getElementById('content'), profile);
+      renderShell(profile, 'Examinations & Results');
+      await renderResultsPage(document.getElementById('content'), profile);
     })();
   </script>
 </body>
